@@ -5,6 +5,8 @@ import "testing"
 func TestIsIndiaProvider(t *testing.T) {
 	for _, name := range []string{
 		"naukri", "hirist", "iimjobs", "shine", "instahyre", "keka", "darwinbox",
+		"foundit", "cutshort", "unstop", "herkey",
+		"zohorecruit", "freshteam", "greythr", "pyjamahr",
 		"greenhouse", "lever", "workday", "ashby",
 	} {
 		if !IsIndiaProvider(name) {
@@ -12,7 +14,7 @@ func TestIsIndiaProvider(t *testing.T) {
 		}
 	}
 	for _, name := range []string{
-		"linkedin", "indeed", "adzuna", "monster", "foundit", "glassdoor", "wellfound", "",
+		"linkedin", "indeed", "adzuna", "monster", "glassdoor", "wellfound", "",
 	} {
 		if IsIndiaProvider(name) {
 			t.Errorf("IsIndiaProvider(%q) = true, want false", name)

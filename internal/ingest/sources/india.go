@@ -14,7 +14,10 @@ import (
 )
 
 // IndiaProviders is the complete set of providers CareerSpark crawls. The
-// keys are the registry provider names (see All).
+// keys are the registry provider names (see All). 21 core providers: 11
+// Indian job boards + 6 Indian ATS platforms (keka/darwinbox are
+// per-company boards, counted with the boards) + 4 global ATS platforms
+// crawled India-filtered.
 var IndiaProviders = map[string]bool{
 	// Indian job boards.
 	"naukri":    true,
@@ -24,7 +27,16 @@ var IndiaProviders = map[string]bool{
 	"instahyre": true,
 	"keka":      true,
 	"darwinbox": true,
-	// ATS platforms, crawled India-filtered only (boards with region IN).
+	"foundit":   true,
+	"cutshort":  true,
+	"unstop":    true,
+	"herkey":    true,
+	// Indian ATS platforms, crawled India-filtered only (boards with region IN).
+	"zohorecruit": true,
+	"freshteam":   true,
+	"greythr":     true,
+	"pyjamahr":    true,
+	// Global ATS platforms, crawled India-filtered only (boards with region IN).
 	"greenhouse": true,
 	"lever":      true,
 	"workday":    true,
@@ -35,10 +47,14 @@ var IndiaProviders = map[string]bool{
 // platforms: a crawl of one of these without a region filter would pull in
 // worldwide postings, so the ingest entry points require --region=IN for them.
 var ATSProviders = map[string]bool{
-	"greenhouse": true,
-	"lever":      true,
-	"workday":    true,
-	"ashby":      true,
+	"greenhouse":  true,
+	"lever":       true,
+	"workday":     true,
+	"ashby":       true,
+	"zohorecruit": true,
+	"freshteam":   true,
+	"greythr":     true,
+	"pyjamahr":    true,
 }
 
 // IsIndiaProvider reports whether a registry provider name is in the

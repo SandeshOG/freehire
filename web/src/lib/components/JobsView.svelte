@@ -6,6 +6,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api.js';
   import { currentUser, isAuthenticated } from '#lib/auth.svelte.js';
+  import { FREE_APPLIES_PER_DAY, creditsLeft, syncCreditsFromServer } from '#lib/applyCredits.js';
   import { profileStore } from '#lib/profile.svelte.js';
   import { PUBLIC_OPEN_WITHIN } from '$app/env/public';
   import { openWithinEnabled } from '#lib/features.js';
@@ -50,12 +51,18 @@
   import { clientMatchesOf, visibleFeed } from './feedVisibility';
   import { FeedCounts } from './feedCounts.svelte';
   import { HiddenJobUndo } from './hiddenJobUndo.svelte';
+  import { isMaskedJob } from './ProJobCard.svelte';
+  import type { RecentFeedEvent } from '#lib/recentFeed.js';
 
   let { initial, scope = {}, excludeFacets = [], sidebarTop, initialParams, currentPage }: JobsViewProps = $props();
 
   // Standalone /jobs (no fixed scope) hands its text search to the header; an
   // embedded, scoped instance (e.g. a company page) keeps its own inline input.
   const standalone = $derived(Object.keys(scope).length === 0);
+
+  // CareerSpark feed: 15 rows per page on the standalone /jobs feed; scoped
+  // lists keep upstream's 20.
+  const feedPageSize = $derived(standalone ? 15 : 20);
 
   // Seed filters from the current URL so the server and the hydrated client
   // render the same filtered view. Only the standalone list persists to storage;
@@ -84,6 +91,11 @@
       p.delete('new_hiring');
     }
     for (const [k, v] of Object.entries(scope)) p.set(k, v);
+    // The feed tab is a search dimension, not a facet: the Pro tab asks the
+    // server for live rows (?feed=pro), the Free tab takes the delayed default.
+    // The facets endpoint ignores it, so sharing this builder keeps the rail
+    // from needing its own copy.
+    if (standalone && activeTab === 'pro') p.set('feed', 'pro');
     return p;
   };
 
@@ -91,6 +103,7 @@
   // params and return the same Job shape.
   const makePaginator = () =>
     new Paginator<Job>((limit, offset) => api.searchJobs(scopedParams(), limit, offset), {
+      limit: feedPageSize,
       keyOf: (job) => job.public_slug,
     });
 
@@ -105,10 +118,84 @@
     untrack(() => (browser ? resumePage(page.url.search, location.search, currentPage) : currentPage)),
   );
 
+  // Free/Pro tabs (standalone feed only). The tabs are two feeds, not two views
+  // over one result set: Free is the delayed default, Pro asks the server for
+  // live rows (?feed=pro, masked for free callers). Switching tabs navigates,
+  // and the route load searches the other feed. Each tab remembers its own page.
+  type FeedTab = 'free' | 'pro';
+  let activeTab = $state<FeedTab>(
+    untrack(() => (browser && page.url.searchParams.get('feed') === 'pro' ? 'pro' : 'free')),
+  );
+  let freePage = $state(1);
+  let proPage = $state(1);
+  // The feed the route last searched for: a tab switch at the same page number
+  // still re-seeds from the new `initial` (see the currentPage effect).
+  let lastFeed = untrack(() => (browser ? (page.url.searchParams.get('feed') ?? 'free') : 'free'));
+
+  // Page links keep the tab (and only the tab): the filter store's params know
+  // nothing about it, so a bare ?page=2 would drop the visitor back on Free.
+  const pageParams = $derived.by(() => {
+    const p = new URLSearchParams(filters.params);
+    if (activeTab === 'pro') p.set('feed', 'pro');
+    else p.delete('feed');
+    return p;
+  });
+
+  function switchTab(tab: FeedTab) {
+    if (tab === activeTab) return;
+    const target = tab === 'free' ? freePage : proPage;
+    // From the filter store's params, not page.url: page.url lags behind
+    // shallow filter writes, so rebuilding from it would drop filters the
+    // visitor just applied.
+    const params = new URLSearchParams(filters.params);
+    if (tab === 'pro') params.set('feed', 'pro');
+    if (target > 1) params.set('page', String(target));
+    else params.delete('page');
+    const qs = params.toString();
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- same pathname, query only; there is no route to resolve
+    goto(`${page.url.pathname}${qs ? `?${qs}` : ''}`);
+  }
+
+  // Remember each tab's page as it is read, so switching back restores it.
+  $effect(() => {
+    const p = activePage;
+    // The URL's feed, not activeTab: on a tab switch the state can flip before
+    // this runs, which would record the new page under the old tab.
+    const feedNow = page.url.searchParams.get('feed') === 'pro' ? 'pro' : 'free';
+    untrack(() => {
+      if (feedNow === 'free') freePage = p;
+      else proPage = p;
+    });
+  });
+
+  // The URL is the tab's truth (?feed=pro), so back/forward and shared links land
+  // on the right tab. An active Pro caller never sees the Free tab at all.
+  // The rows are re-fetched here — not in the myPlan callback — because this is
+  // where the final tab is decided: a forced switch (plan flip, no navigation
+  // ran for the new feed) and a plan change under the open tab (sign-in/out)
+  // both leave rows fetched for the wrong plan/tab on screen. A URL-driven
+  // switch needs nothing: the route load re-seeded it already.
+  let lastPlanPro: boolean | null = null;
+  $effect(() => {
+    const urlTab = page.url.searchParams.get('feed') === 'pro' ? 'pro' : 'free';
+    const forced: FeedTab = isPro ? 'pro' : urlTab;
+    const planChanged = lastPlanPro !== null && lastPlanPro !== isPro;
+    lastPlanPro = isPro;
+    const switched = forced !== activeTab;
+    if (switched) activeTab = forced;
+    if (switched && urlTab !== forced) {
+      const target = forced === 'free' ? freePage : proPage;
+      activePage = target;
+      untrack(() => reloadList(pageOffset(target, feedPageSize)));
+    } else if (planChanged) {
+      untrack(() => reloadList(pageOffset(activePage, feedPageSize)));
+    }
+  });
+
   // Seeded from the server-rendered page — an intentional one-time snapshot of the
   // props, which the effects below re-take when the page or the query changes.
   const seeded = makePaginator();
-  untrack(() => seeded.seed(initial, pageOffset(currentPage)));
+  untrack(() => seeded.seed(initial, pageOffset(currentPage, feedPageSize)));
   let jobs = $state.raw(seeded);
 
   // The result set on screen, minus the page being read: what ListToolbar keys its
@@ -225,6 +312,10 @@
     // returning visitor this drops the server-rendered banner — with no shift,
     // because app.css already took it out of the flow before first paint.
     nudge.load();
+    refreshCredits();
+    syncCreditsFromServer();
+    const onSpend = () => refreshCredits();
+    window.addEventListener('cs:apply-credit-spent', onSpend);
     if (isAuthenticated()) {
       ensureViewedLoaded();
       ensureSavedLoaded();
@@ -241,6 +332,7 @@
     );
     return () => {
       setListSearchTarget(null);
+      window.removeEventListener('cs:apply-credit-spent', onSpend);
       filters.dispose();
     };
   });
@@ -253,7 +345,7 @@
 
   function retrySearch() {
     feedCounts.refresh();
-    if (jobs.status === 'error') reloadList(pageOffset(activePage));
+    if (jobs.status === 'error') reloadList(pageOffset(activePage, feedPageSize));
   }
 
   // Rows kept on screen while the guessed opening scope reloads the feed underneath
@@ -289,6 +381,86 @@
   const clientMinMatch = $derived(!serverMatch && matchFilterAvailable ? minMatch : null);
   const visibleJobs = $derived(visibleFeed(displayItems, clientMatches, clientMinMatch, isDismissed));
   const listTotal = $derived(clientMinMatch != null ? visibleJobs.length : jobs.total);
+
+  // Masked rows on this page (live rows on the Pro feed for a free caller).
+  // Either feed renders what the server sent — masked rows blurred, full rows
+  // normal — so the tabs differ by which feed was fetched, not by filtering.
+  const proJobs = $derived(visibleJobs.filter((job) => isMaskedJob(job)));
+
+  // Pro-only feed: an active Pro caller sees only the Pro feed (Free tab
+  // hidden); on expiry or sign-out it reverts. myPlan is the one flag that
+  // drives it — no new API. The re-fetch a plan change needs lives in the
+  // tab-sync effect above, where the final tab is decided.
+  let isPro = $state(false);
+  $effect(() => {
+    if (!standalone || !isAuthenticated()) {
+      isPro = false;
+      return;
+    }
+    let cancelled = false;
+    api
+      .myPlan()
+      .then((plan) => {
+        if (cancelled) return;
+        isPro =
+          plan.plan === 'pro' && (!plan.pro_until || new Date(plan.pro_until).getTime() > Date.now());
+      })
+      .catch(() => {
+        if (!cancelled) isPro = false;
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  // Free-apply credits pill: the server enforces the 3/day quota; this is only
+  // the display count, re-read whenever an /apply click spends one.
+  let credits = $state(FREE_APPLIES_PER_DAY);
+  function refreshCredits() {
+    credits = creditsLeft();
+  }
+
+  // Live arrivals, upstream's own mechanism (see RecentJobsFeed): the same
+  // EventSource over GET /api/v1/feed/recent — the server poller drains
+  // recent_feed_outbox every 10s and the stream replays its 15-entry backlog on
+  // connect. No polling, no invented interval. Only arrivals produced after this
+  // page connected count: the replayed backlog is already in the list (or older
+  // than it), and counting it would cry "new jobs" on every load. The stream
+  // carries no country, so an arrival can be a non-India posting; the pill
+  // therefore only ever offers a refresh (Pro) or the Pro upsell — it never
+  // claims the arrivals are in this feed.
+  let newJobsCount = $state(0);
+  $effect(() => {
+    if (!standalone) return;
+    const connectedAt = Date.now();
+    const source = new EventSource(api.recentJobsFeedUrl());
+    source.addEventListener('job', (e) => {
+      let data: RecentFeedEvent;
+      try {
+        data = JSON.parse((e as MessageEvent).data);
+      } catch {
+        return; // a malformed frame is dropped, like the homepage feed
+      }
+      // 30s grace for the poller's own latency: an event produced just before
+      // connect may not be in the server-rendered list yet.
+      if (Date.parse(data.produced_at) >= connectedAt - 30000) newJobsCount += 1;
+    });
+    // EventSource retries on its own; a dropped connection needs no handling here.
+    return () => source.close();
+  });
+
+  function showNewJobs() {
+    newJobsCount = 0;
+    activePage = 1;
+    if (activeTab === 'free') freePage = 1;
+    else proPage = 1;
+    const url = new URL(location.href);
+    url.searchParams.delete('page');
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- in-place query update to the current URL
+    replaceState(url, page.state);
+    feedCounts.refresh();
+    reloadList(0);
+  }
 
   // The "Job hidden — Undo" toast (see HiddenJobUndo).
   const hidden = new HiddenJobUndo();
@@ -369,7 +541,7 @@
         // eslint-disable-next-line svelte/no-navigation-without-resolve -- in-place query update to the current URL
         replaceState(url, page.state);
       }
-      reloadList(sameQuery ? pageOffset(activePage) : 0);
+      reloadList(sameQuery ? pageOffset(activePage, feedPageSize) : 0);
     });
   });
 
@@ -382,15 +554,19 @@
   $effect(() => {
     const nextPage = currentPage;
     const slice = initial;
+    const feedNow = page.url.searchParams.get('feed') ?? 'free';
     untrack(() => {
-      if (nextPage === activePage) return;
+      // Same page, same feed: nothing to re-seed. A tab switch at the same page
+      // number still re-seeds — the route load searched the other feed.
+      if (nextPage === activePage && feedNow === lastFeed) return;
       // `initial` describes `page.url`. When that is not the address bar (the stale
       // restore above) it is a page the visitor is not on; the reload effect fetches
       // the right one, and re-seeding here would put the stale page back over it.
       if (browser && page.url.search !== location.search) return;
+      lastFeed = feedNow;
       activePage = nextPage;
       const next = makePaginator();
-      next.seed(slice, pageOffset(nextPage));
+      next.seed(slice, pageOffset(nextPage, feedPageSize));
       jobs = next;
     });
   });
@@ -427,6 +603,94 @@
   />
 
   <div class="min-w-0 flex-1">
+    {#if standalone}
+      <!-- Free/Pro tabs. One row per feed header: title + count left, sort
+           dropdown right (it lives in the toolbar below). -->
+      <div role="tablist" aria-label="Job feeds" class="mb-3 flex gap-2">
+        {#if !isPro}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'free'}
+            onclick={() => switchTab('free')}
+            class={[
+              'rounded-full px-4 py-1.5 text-sm font-medium',
+              activeTab === 'free'
+                ? 'bg-brand text-brand-foreground'
+                : 'border border-border bg-card text-muted-foreground hover:text-foreground',
+            ]}
+          >
+            Free
+          </button>
+        {/if}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'pro'}
+          onclick={() => switchTab('pro')}
+          class={[
+            'rounded-full px-4 py-1.5 text-sm font-medium',
+            activeTab === 'pro'
+              ? 'bg-brand text-brand-foreground'
+              : 'border border-border bg-card text-muted-foreground hover:text-foreground',
+          ]}
+        >
+          Pro
+        </button>
+      </div>
+      {#if activeTab === 'free'}
+        <div class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 class="text-lg font-semibold">
+            Free feed{#if jobs.status === 'ready'} · {listTotal} jobs{/if}
+          </h2>
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium"
+          >
+            <span class="flex items-center gap-1" aria-hidden="true">
+              {#each [0, 1, 2] as i (i)}
+                <span
+                  class={[
+                    'size-1.5 rounded-full',
+                    i < credits ? 'bg-brand-strong' : 'bg-muted-foreground/30',
+                  ]}
+                ></span>
+              {/each}
+            </span>
+            {credits} of 3 credits left today
+          </span>
+        </div>
+        <p class="mb-3 text-xs text-muted-foreground">Jobs 15–20 days old</p>
+      {:else}
+        <h2 class="mb-1 text-lg font-semibold">
+          Pro feed{#if jobs.status === 'ready'} · {listTotal} jobs{/if}
+        </h2>
+        <p class="mb-3 text-xs text-muted-foreground">Live jobs — as they land</p>
+        {#if !isPro && jobs.status === 'ready' && displayItems.length > 0 && proJobs.length === 0}
+          <p class="mb-3 text-xs text-muted-foreground">
+            No live jobs on this page right now — new postings appear here first for Pro members.
+          </p>
+        {/if}
+      {/if}
+      {#if newJobsCount > 0}
+        {#if isPro}
+          <button
+            type="button"
+            onclick={showNewJobs}
+            class="mb-3 inline-flex items-center rounded-full bg-brand px-3 py-1.5 text-xs font-medium text-brand-foreground transition-opacity hover:opacity-90"
+          >
+            {newJobsCount} new {newJobsCount === 1 ? 'job' : 'jobs'} — Show
+          </button>
+        {:else}
+          <a
+            href={resolve('/pricing')}
+            class="mb-3 inline-flex items-center rounded-full bg-brand px-3 py-1.5 text-xs font-medium text-brand-foreground transition-opacity hover:opacity-90"
+          >
+            {newJobsCount} new live {newJobsCount === 1 ? 'job' : 'jobs'} — Unlock with Pro
+          </a>
+        {/if}
+      {/if}
+    {/if}
+
     <ListToolbar
       total={displayItems.length > 0 ? listTotal : null}
       unit={listTotal === 1 ? 'job' : 'jobs'}
@@ -479,9 +743,9 @@
            link here walks into its "pagination too deep" 400. -->
       <Pagination
         current={activePage}
-        total={pageCount(jobs.total)}
+        total={pageCount(jobs.total, feedPageSize)}
         pathname={page.url.pathname}
-        params={filters.params}
+        params={pageParams}
       />
     {/if}
   </div>

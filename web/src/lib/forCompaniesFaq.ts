@@ -10,7 +10,7 @@ export const FOR_COMPANIES_FAQ: FaqItem[] = [
   {
     question: 'What does it cost to list our board?',
     answer:
-      'Nothing. freehire is a free, open-source, non-commercial aggregator — no listing fee, no paywall, no upsell, and no paid placement that would push your roles above or below anyone else.',
+      'Nothing. CareerSpark is a free, open-source, non-commercial aggregator — no listing fee, no paywall, no upsell, and no paid placement that would push your roles above or below anyone else.',
   },
   {
     question: 'Which ATS platforms can we self-add?',
@@ -20,7 +20,7 @@ export const FOR_COMPANIES_FAQ: FaqItem[] = [
   {
     question: 'Our ATS is not on that list — can we still be indexed?',
     answer:
-      'Yes. freehire is open source, so an adapter for another ATS can be contributed, and the crawler already covers far more providers than the self-serve subset. Open an issue or a pull request on the repository and the board can be onboarded.',
+      'Yes. CareerSpark is open source, so an adapter for another ATS can be contributed, and the crawler already covers far more providers than the self-serve subset. Open an issue or a pull request on the repository and the board can be onboarded.',
   },
   {
     question: 'How quickly do new roles appear?',
@@ -30,11 +30,11 @@ export const FOR_COMPANIES_FAQ: FaqItem[] = [
   {
     question: 'What happens when we take a role down?',
     answer:
-      'It closes on its own. Once a vacancy stops appearing on your board, freehire marks it closed and it drops out of search — no action needed on your side. Your ATS stays the source of truth.',
+      'It closes on its own. Once a vacancy stops appearing on your board, CareerSpark marks it closed and it drops out of search — no action needed on your side. Your ATS stays the source of truth.',
   },
   {
     question: 'Do we have to maintain a second copy of our jobs?',
     answer:
-      'No. There is nothing to re-enter and nothing to keep in sync: freehire reads your existing ATS board, so what you publish there is exactly what gets listed, and what you remove gets closed.',
+      'No. There is nothing to re-enter and nothing to keep in sync: CareerSpark reads your existing ATS board, so what you publish there is exactly what gets listed, and what you remove gets closed.',
   },
 ];

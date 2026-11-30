@@ -17,7 +17,7 @@ So the same link got you a job in one place and a promise in another — and if 
 that specific role, the promise was the wrong answer.
 
 **Now all four run the same thing.** Paste a link on the site, send it to the bot, use the
-extension or run `freehire contribute <url>`, and you get one of four answers:
+extension or run `CareerSpark contribute <url>`, and you get one of four answers:
 
 - **We already have it.** Here is the posting.
 - **We already follow this company** — the role just hadn't landed yet. Added now, and the

@@ -8,7 +8,7 @@ tags:
 draft: false
 ---
 
-freehire uses two analytics tools — Google Analytics and PostHog — to see which pages get
+CareerSpark uses two analytics tools — Google Analytics and PostHog — to see which pages get
 used and fix what's rough. Until now they loaded for everyone the moment a page opened. For
 visitors in the EU, EEA, or UK, that's meant to be a choice, not a default.
 

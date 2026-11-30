@@ -5,10 +5,11 @@
 // A settled draft costs THREE requests (completions, postings, companies), so the
 // window is not sized against one cheap pass — it is sized against the gap between
 // keystrokes. At 120ms it sat inside that gap: a fast typist's 18 characters fired
-// six rounds, eighteen requests, for one query they had not finished writing. 300ms
+// six rounds, eighteen requests, for one query they had not finished writing. 500ms
 // is past the gap and is the window the filter store already debounces its reload by
 // (see urlSynced.svelte.ts) — one answer to "how long is a pause" across the app.
-export const SUGGEST_DEBOUNCE_MS = 300;
+// It also keeps a fast typist under the search rate limit (10 req/min/IP).
+export const SUGGEST_DEBOUNCE_MS = 500;
 
 // Below this, the box asks nothing. A single character matches a large fraction of
 // the catalogue, so the round trip buys a list nobody can act on — and it is the one

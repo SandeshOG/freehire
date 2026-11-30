@@ -12,8 +12,8 @@
 </script>
 
 <Seo
-  title="freehire API — original job links and catalogue export"
-  description="The freehire API and Data plan endpoints: job search and single-job reads with each posting's original employer link, and the Data plan's full-catalogue export."
+  title="CareerSpark API — original job links and catalogue export"
+  description="The CareerSpark API and Data plan endpoints: job search and single-job reads with each posting's original employer link, and the Data plan's full-catalogue export."
   {canonical}
 />
 

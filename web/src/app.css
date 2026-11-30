@@ -215,3 +215,38 @@
 .onboarding-seen [data-onboarding-banner] {
   display: none;
 }
+
+/* CareerSpark theme: yellow/black over the upstream olive-green brand. An
+   override only — the design-system tokens stay the source of truth and this
+   file only re-points the brand family (plus the focus ring) at yellow, so no
+   component has to learn a new token. Light and dark both: `.dark` rules beat
+   `:root` on specificity, so the dark values are restated rather than inherited. */
+:root {
+  --brand: #facc15;
+  --brand-foreground: #111111;
+  --brand-strong: #a16207;
+  --brand-muted: #fef9c3;
+  --brand-ring: #eab308;
+  --ring: #eab308;
+  --primary: #111111;
+  --primary-foreground: #ffffff;
+  --accent: #fefce8;
+  --accent-foreground: #111111;
+}
+.dark {
+  --brand: #facc15;
+  --brand-foreground: #111111;
+  --brand-strong: #fde047;
+  --brand-muted: #422006;
+  --brand-ring: #eab308;
+  --ring: #eab308;
+}
+
+/* Pro (blurred) job card: the masked payload's visible fields stay readable
+   while the card reads as locked — the blur is presentation only, the server
+   never sends the hidden details (see jobview.MaskProDetails). */
+.pro-blur {
+  filter: blur(4px);
+  pointer-events: none;
+  user-select: none;
+}

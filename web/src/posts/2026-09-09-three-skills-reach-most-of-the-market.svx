@@ -105,7 +105,7 @@ my field are missing from my CV". Those are very different questions. The first 
 end; the second has an answer, and it is usually short.
 
 That second question is answerable per person, and we put it on a page you can use
-without an account: drop a CV into [freehire.me/roast](https://freehire.me/roast) and it
+without an account: drop a CV into [careersparksco.in/roast](https://careersparksco.in/roast) and it
 will tell you how many open postings in your field your skills already reach, and which
 single missing skill would reach the most more. It stores nothing and sends your CV to no
 model.

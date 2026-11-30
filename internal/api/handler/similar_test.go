@@ -107,7 +107,7 @@ func TestSimilarParamsKeepsCountryCityAndSpecializationInSeparateGroups(t *testi
 func TestSimilarViewsSearchesByKeyword(t *testing.T) {
 	reader := fakeSimilarReader{rows: []db.Job{{ID: 2, PublicSlug: "keyword"}}}
 	idx := &similarSearch{keyword: search.SearchResult{Hits: []search.JobDocument{{ID: 2}}}}
-	views, err := similarViews(t.Context(), idx, reader, similarSource(), 6, visiblePublic)
+	views, err := similarViews(t.Context(), idx, reader, similarSource(), 6, false, visiblePublic)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestSimilarViewsSearchesByKeyword(t *testing.T) {
 	}
 
 	idx = &similarSearch{keywordErr: errors.New("Meili unavailable")}
-	if _, err := similarViews(t.Context(), idx, reader, similarSource(), 6, visiblePublic); err == nil {
+	if _, err := similarViews(t.Context(), idx, reader, similarSource(), 6, false, visiblePublic); err == nil {
 		t.Fatal("hidden keyword error")
 	}
 }
@@ -134,7 +134,7 @@ func TestSimilarViewsPreservesSearchOrderAndChecksCurrentVisibility(t *testing.T
 	}
 	hits := []search.JobDocument{{ID: 99}, {ID: 2}, {ID: 6}, {ID: 3}, {ID: 4}, {ID: 5}, {ID: 1000}, {ID: 6}, {ID: 1}}
 	idx := &similarSearch{keyword: search.SearchResult{Hits: hits}}
-	views, err := similarViews(t.Context(), idx, fakeSimilarReader{rows: rows}, similarSource(), 6, visiblePublic)
+	views, err := similarViews(t.Context(), idx, fakeSimilarReader{rows: rows}, similarSource(), 6, false, visiblePublic)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestSimilarViewsExcludesCanonicalOwnerOfDuplicateSource(t *testing.T) {
 	source.DuplicateOf = pgtype.Int8{Int64: 10, Valid: true}
 	reader := fakeSimilarReader{owner: 1, rows: []db.Job{{ID: 1, PublicSlug: "same-posting"}, {ID: 2, PublicSlug: "another-job"}}}
 	idx := &similarSearch{keyword: search.SearchResult{Hits: []search.JobDocument{{ID: 1}, {ID: 2}}}}
-	got, err := similarViews(t.Context(), idx, reader, source, 6, visiblePublic)
+	got, err := similarViews(t.Context(), idx, reader, source, 6, false, visiblePublic)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func TestSimilarViewsExcludesCanonicalOwnerOfDuplicateSource(t *testing.T) {
 	}
 	reader.owner = 0 // a cycle or broken chain has no safe canonical owner.
 	idx.calls = nil
-	got, err = similarViews(t.Context(), idx, reader, source, 6, visiblePublic)
+	got, err = similarViews(t.Context(), idx, reader, source, 6, false, visiblePublic)
 	if err != nil || len(got) != 0 || len(idx.calls) != 0 {
 		t.Fatalf("unresolved ownership searched: %v %v", got, err)
 	}

@@ -91,7 +91,7 @@ whether someone was hired.
 - **Trust the employer's date over the board's.** A posting that says "today" on a board may
   be weeks old on the employer's site.
 
-freehire shows the date the employer gave a posting, when there is one, and lets you
+CareerSpark shows the date the employer gave a posting, when there is one, and lets you
 [save a search](/features/notifications) and get a daily digest of new matches.
 
 ## How we counted

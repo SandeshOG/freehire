@@ -92,7 +92,7 @@
   }
 </script>
 
-<svelte:head><title>{s.title} · freehire</title></svelte:head>
+<svelte:head><title>{s.title} · CareerSpark</title></svelte:head>
 
 {#snippet meetingList(items: ScheduledInterview[], preset: 'interview' | 'debrief')}
   {#if items.length}

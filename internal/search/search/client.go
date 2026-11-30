@@ -311,6 +311,11 @@ func (c *Client) submitDelete(ctx context.Context, idx meilisearch.IndexManager,
 
 // SearchParams is a backend-agnostic search request. Filter is the value built
 // by Filter (nil for none).
+// FreeOnlyDays is the CareerSpark free tier's delay: free callers only see
+// postings posted at least this many days ago; Pro callers see live jobs.
+// The SQL list (ListJobsIndia) and the FTS search spell the same window.
+const FreeOnlyDays = 15
+
 type SearchParams struct {
 	// LiteralQuery treats stored text as words, without the user-query DSL or
 	// Meilisearch's phrase/exclusion syntax. Similar jobs pass an employer's title.
@@ -333,6 +338,9 @@ type SearchParams struct {
 	// Prefix lets the last word of Query match as a word prefix, for a query still being
 	// typed. Off, the last word is read as complete, which is cheaper (see wholeWords).
 	Prefix bool
+	// FreeOnly narrows to postings posted at least FreeOnlyDays ago (CareerSpark's
+	// free tier). Pro callers leave it false and see live jobs.
+	FreeOnly bool
 }
 
 // SearchResult holds the matched documents and Meilisearch's estimated total.
@@ -411,6 +419,9 @@ func buildSearchRequest(p SearchParams) *meilisearch.SearchRequest {
 // Search runs a query against the jobs (facet/keyword) index and decodes the hits.
 func (c *Client) Search(ctx context.Context, p SearchParams) (SearchResult, error) {
 	p.Filter = withOpenJobs(p.Filter)
+	if p.FreeOnly {
+		p.Filter = AndFragment(p.Filter, Lte("posted_ts", dayCutoff(time.Now(), FreeOnlyDays)))
+	}
 	alts := []Alternative{{Text: literalSearchText(p.Query)}}
 	if p.PhraseQuery {
 		alts = []Alternative{{Text: `"` + literalSearchText(p.Query) + `"`}}

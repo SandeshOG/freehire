@@ -2,7 +2,7 @@ import { defineMessages } from '#lib/i18n/t.js';
 
 export const messages = defineMessages(
   {
-    headTitle: 'Tracking — freehire',
+    headTitle: 'Tracking — CareerSpark',
     title: 'Tracking',
     tabStripLabel: 'Tracking view',
     sections: {
@@ -15,7 +15,7 @@ export const messages = defineMessages(
   },
   {
     ru: {
-      headTitle: 'Отслеживание — freehire',
+      headTitle: 'Отслеживание — CareerSpark',
       title: 'Отслеживание',
       tabStripLabel: 'Вид отслеживания',
       sections: {

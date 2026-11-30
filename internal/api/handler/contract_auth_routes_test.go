@@ -192,7 +192,7 @@ func mountRecordingRoutes(t *testing.T) *fiber.App {
 	// Both billing providers mount their routes only when configured.
 	h.billingHandlers = newBillingHandlers(
 		billing.New(billing.Config{APIKey: "k", WebhookSecret: "s", Prices: []string{"price"}}, nil),
-		billing.NewRevenueCat(billing.RevenueCatConfig{APIKey: "k", WebhookSecret: "s", Entitlement: "pro"}, nil), nil)
+		billing.NewRevenueCat(billing.RevenueCatConfig{APIKey: "k", WebhookSecret: "s", Entitlement: "pro"}, nil), nil, nil)
 	// The Gmail and hosted-mailbox routes mount only when configured; the zero values
 	// stand in for a configuration, since no request ever reaches them.
 	h.gmailConnector = &gmailsync.Connector{}

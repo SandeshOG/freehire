@@ -9,7 +9,7 @@ tags:
 draft: false
 ---
 
-freehire keeps widening the net. Four more career sites just started feeding the
+CareerSpark keeps widening the net. Four more career sites just started feeding the
 catalogue:
 
 - **EnzRossi** — remote software engineering roles (full-stack, backend

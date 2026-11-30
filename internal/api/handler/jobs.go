@@ -13,6 +13,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/strelov1/freehire/internal/ai/plan"
 	"github.com/strelov1/freehire/internal/api/apigen"
 	"github.com/strelov1/freehire/internal/application/autoapply"
 	"github.com/strelov1/freehire/internal/dict/normalize"
@@ -45,6 +46,13 @@ type jobsHandlers struct {
 	estimator catalogstats.Estimator
 	// recruiterContacts says the contact finder is configured, so the detail read may offer it.
 	recruiterContacts bool
+	// tracerSalt keys the anonymous visitor hash for the /apply quota (see
+	// apply_redirect.go), shared with the /go click redirect. Empty means the
+	// quota falls back to an unsalted hash of the same inputs.
+	tracerSalt string
+	// indiaOnly is CareerSpark's fork flag: list/detail serve India postings
+	// only, and detail reads require a paid subscription (see careersparkGate).
+	indiaOnly bool
 }
 
 func newJobsHandlers(queries *db.Queries, moderation *moderation.Service, postings sources.PostingURLResolver, c cache.Cache) *jobsHandlers {
@@ -70,6 +78,18 @@ func (h *jobsHandlers) register(api fiber.Router, mw middleware, contract fiber.
 	api.Get("/data/jobs/:slug", mw.key, mw.dataPlan, contract)
 	registerInterviewPrep(api, mw, contract)
 
+	// CareerSpark's free applies: GET /apply/:slug spends one of today's 3
+	// free applies and redirects to the employer (see apply_redirect.go).
+	// Hand-written, like /go/:slug: a redirect, not a contract operation.
+	// mw.optional attaches the caller when signed in but never rejects, so a
+	// Pro caller bypasses the quota and a free caller spends against their
+	// account as well as their device fingerprint and IP.
+	api.Get("/apply/:slug", mw.optional, h.ApplyRedirect)
+	// The credits pill's read: GET /applies-left counts today's free applies
+	// left without spending one (see apply_redirect.go). Same mw.optional so
+	// a signed-in Pro caller answers unlimited.
+	api.Get("/applies-left", mw.optional, h.AppliesLeft)
+
 	// Moderator-authored jobs: create a hand-curated vacancy and edit it. Authenticated
 	// by cookie or API key (the CLI uses a key), then gated on the moderator role. The
 	// public job reads above stay unauthenticated; a non-moderator gets 403.
@@ -88,6 +108,54 @@ func (h *jobsHandlers) ListJobs(ctx context.Context, _ apigen.ListJobsParams) (*
 	limit, offset, err := contractPageWindowed(ctx, defaultLimit, maxLimit)
 	if err != nil {
 		return nil, err
+	}
+
+	// CareerSpark: the list serves India postings only, counted exactly —
+	// the catalogue-scale snapshot counts the whole (global) catalogue.
+	// The Free feed — the default — shows only postings at least 15 days
+	// old; the Pro feed (?feed=pro) shows live rows even to a free caller,
+	// masked below. Pro callers see live rows on either feed. A plan lookup
+	// that fails reads as free, never as live.
+	if h.indiaOnly {
+		callerID, signedIn := auth.UserIDFromContext(ctx)
+		isPro := callerIsPro(ctx, h.queries, callerID, signedIn)
+		freeOnly := !isPro && !wantsLiveFeed(contractQuery(ctx))
+		jobs, err := h.queries.ListJobsIndia(ctx, db.ListJobsIndiaParams{
+			Limit:        int32(limit),
+			Offset:       int32(offset),
+			IndiaSources: sources.IndiaProviderNames(),
+			FreeOnly:     freeOnly,
+		})
+		if err != nil {
+			return nil, err
+		}
+		total, err := h.queries.CountOpenJobsIndia(ctx, db.CountOpenJobsIndiaParams{
+			IndiaSources: sources.IndiaProviderNames(),
+			FreeOnly:     freeOnly,
+		})
+		if err != nil {
+			return nil, err
+		}
+		views, err := jobview.FromRows(jobs)
+		if err != nil {
+			return nil, err
+		}
+		h.attachGhostToRows(ctx, jobs, views)
+		hideOrigins(ctx, views)
+		// CareerSpark: a free or anonymous caller sees live postings masked
+		// (role/experience/age only); full details open once a posting is
+		// past its live window, and Pro callers see everything. Keyed on the
+		// caller's plan, not the feed: the Pro feed serves live rows to free
+		// callers too, and those must stay masked.
+		jobview.MaskLiveForFree(views, isPro, time.Now())
+		data, err := marshalRaws(views)
+		if err != nil {
+			return nil, err
+		}
+		return &apigen.ListJobsOK{Data: data, Meta: apigen.ListMeta{
+			Total: total, Limit: int64(limit), Offset: int64(offset),
+			IgnoredParams: contractIgnoredParams(ignoredListJobsParams(contractQuery(ctx))),
+		}}, nil
 	}
 
 	jobs, err := h.queries.ListJobs(ctx, db.ListJobsParams{
@@ -120,7 +188,7 @@ func (h *jobsHandlers) ListJobs(ctx context.Context, _ apigen.ListJobsParams) (*
 // listJobsParams are the only query params GET /jobs reads. Its siblings declare
 // their own transport params and let search.UnknownParams own the filter vocabulary;
 // here the two are the same list, because this endpoint has no filter.
-var listJobsParams = []string{"limit", "offset"}
+var listJobsParams = []string{"limit", "offset", feedParam}
 
 // ignoredListJobsParams reports the query params this listing did not read.
 //
@@ -159,6 +227,11 @@ func (h *jobsHandlers) GetJob(ctx context.Context, params apigen.GetJobParams) (
 	}
 	callerID, signedIn := auth.UserIDFromContext(ctx)
 	if err := jobVisibleToCaller(job, callerID, signedIn); err != nil {
+		return nil, err
+	}
+	// CareerSpark: non-India postings do not exist here, and the detail read
+	// is the paid surface — ₹79/month Pro via Razorpay.
+	if err := h.careersparkGate(ctx, job, callerID, signedIn); err != nil {
 		return nil, err
 	}
 
@@ -257,6 +330,46 @@ func (h *jobsHandlers) GetJob(ctx context.Context, params apigen.GetJobParams) (
 		return nil, err
 	}
 	return &apigen.GetJobOK{Data: jx.Raw(raw)}, nil
+}
+
+// callerIsPro reports whether the caller holds a paid CareerSpark tier.
+// Anonymous callers are never Pro. A plan-lookup failure fails closed (not
+// Pro) so a transient error masks the list rather than leaking it — unlike
+// careersparkGate, which answers that failure with a 500 because the detail
+// read has no safe degraded answer.
+func callerIsPro(ctx context.Context, queries *db.Queries, callerID int64, signedIn bool) bool {
+	if queries == nil || !signedIn {
+		return false
+	}
+	untils, err := queries.GetPlanUntils(ctx, callerID)
+	if err != nil {
+		return false
+	}
+	return plan.TierOf(untils.ProUntil.Time, untils.UltraUntil.Time, time.Now()).Paid()
+}
+
+// careersparkGate enforces the fork's two detail-read rules, and is a
+// no-op upstream (indiaOnly off). A non-India posting answers 404, as if it
+// did not exist; a free or anonymous caller answers 402, the subscription
+// prompt, not 401 — the account exists, the product is paid.
+func (h *jobsHandlers) careersparkGate(ctx context.Context, job db.Job, callerID int64, signedIn bool) error {
+	if !h.indiaOnly {
+		return nil
+	}
+	if !sources.IsIndiaProvider(job.Source) && !slices.Contains(job.Countries, "IN") {
+		return pgx.ErrNoRows
+	}
+	if !signedIn {
+		return fiber.NewError(fiber.StatusPaymentRequired, "subscribe to CareerSpark Pro (₹79/month) to view this job")
+	}
+	untils, err := h.queries.GetPlanUntils(ctx, callerID)
+	if err != nil {
+		return err
+	}
+	if !plan.TierOf(untils.ProUntil.Time, untils.UltraUntil.Time, time.Now()).Paid() {
+		return fiber.NewError(fiber.StatusPaymentRequired, "subscribe to CareerSpark Pro (₹79/month) to view this job")
+	}
+	return nil
 }
 
 // ghostEvidence gathers the outcome evidence for one job.

@@ -65,10 +65,8 @@
         { label: 'Salary analytics', href: resolve('/analytics') },
         { label: 'Hiring signal', href: resolve('/insights/companies') },
         { label: 'Trends', href: resolve('/trends') },
-        { label: 'For AI agents', href: resolve('/agents') },
         { label: 'MCP', href: resolve('/mcp') },
         { label: 'CLI', href: resolve('/cli') },
-        { label: 'ChatGPT', href: resolve('/chatgpt') },
         { label: 'API docs', href: resolve('/docs/api') },
         { label: 'Jobs API', href: resolve('/jobs-api') },
       ],
@@ -89,6 +87,7 @@
         { label: 'Sources', href: resolve('/sources') },
         { label: 'Status', href: resolve('/status') },
         { label: 'Support', href: resolve('/support') },
+        { label: 'Feedback', href: resolve('/feedback') },
         { label: 'Privacy', href: resolve('/privacy') },
         { label: 'Terms', href: resolve('/terms') },
         { label: 'Job removal', href: resolve('/job-removal') },
@@ -119,20 +118,7 @@
     { label: 'Terms', href: resolve('/terms') },
   ];
 
-  // Product Hunt "featured" badge. Two embed URLs — one per theme — swapped by the
-  // `dark` class variant rather than by reading themeStore, so the right one is
-  // already in the SSR markup (the anti-FOUC script in app.html sets `.dark` before
-  // paint). Both URLs are Product Hunt's own, copied verbatim including the `t=`
-  // cache-buster it stamps per variant.
-  const productHunt = {
-    href: 'https://www.producthunt.com/products/freehire?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-freehire',
-    alt: 'freehire - The open-source job search that covers every board | Product Hunt',
-    light:
-      'https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1196233&theme=light&t=1785605037608',
-    dark: 'https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1196233&theme=dark&t=1785605357228',
-  };
-
-  // Where the product can be installed, beside the Product Hunt badge rather than in
+  // Where the product can be installed, in the footer row rather than in
   // a link column: these are downloads, not navigation, and a store button among a
   // list of page links reads as neither.
   //
@@ -167,8 +153,8 @@
   ];
 
   // Compact: the account shell (/my/*) is an app-like surface with its own sidebar
-  // nav, so the four link columns, the popular-collections strip and the Product
-  // Hunt badge below give way to a short list of essential site links and the
+  // nav, so the four link columns, the popular-collections strip and the badges row
+  // below give way to a short list of essential site links and the
   // bottom bar (copyright, cookie settings, social links, open-source note).
   // Full-bleed account routes (/my/assistant/*, /tailor/*) render no
   // footer at all, compact or otherwise — see routes/+layout.svelte's hideFooter.
@@ -219,40 +205,12 @@
         </ul>
       </nav>
 
-      <!-- The badge and the store buttons are one size, w-64 h-14 (256x56): the
-           badge is a 250x54 image, so object-contain scales it to the box instead
-           of an arbitrary h-[54px], which check:tokens refuses. They never wrap: a wide
-           viewport splits one row into five equal columns; a narrower one scrolls them
-           sideways as a carousel, bleeding to the screen edge. -->
+      <!-- The badges and the store buttons are one size, w-64 h-14 (256x56). They
+           never wrap: a wide viewport splits one row into five equal columns; a
+           narrower one scrolls them sideways as a carousel, bleeding to the screen edge. -->
       <div
         class="-mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 xl:mx-0 xl:grid xl:grid-cols-5 xl:overflow-visible xl:px-0"
       >
-        <!-- Greyed until hovered: in full colour the red badge was the loudest thing in the footer. -->
-        <!-- eslint-disable svelte/no-navigation-without-resolve -- external Product Hunt page opened in a new tab; not an internal route -->
-        <a
-          href={productHunt.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="h-14 w-64 shrink-0 xl:w-auto snap-start opacity-70 grayscale transition hover:opacity-100 hover:grayscale-0 focus-visible:opacity-100 focus-visible:grayscale-0"
-        >
-          <img
-            src={productHunt.light}
-            alt={productHunt.alt}
-            width="250"
-            height="54"
-            loading="lazy"
-            class="size-full object-contain dark:hidden"
-          />
-          <img
-            src={productHunt.dark}
-            alt={productHunt.alt}
-            width="250"
-            height="54"
-            loading="lazy"
-            class="hidden size-full object-contain dark:block"
-          />
-        </a><!-- eslint-enable svelte/no-navigation-without-resolve -->
-
         <!-- Datacircle's benchmark ranking, drawn like the store buttons: their own badge
              is a 240x162 card that does not fit this strip. shortcut: "#1" is typed here
              (as in /jobs-api's static/brands/datacircle-ranked.svg); change both if the
@@ -339,18 +297,7 @@
           {/each}
         </div>
       </div>
-      <p>
-        Free &amp; open-source.
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external repository URL opened in a new tab; not an internal route -->
-        <a
-          href="https://github.com/strelov1/freehire"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="font-medium text-foreground transition-colors hover:text-muted-foreground"
-        >
-          View source on GitHub
-        </a>.
-      </p>
+      <p>Free &amp; open-source.</p>
     </div>
   </div>
 </footer>

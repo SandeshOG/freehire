@@ -58,7 +58,7 @@ export function isUnauthorized(e: unknown): boolean {
  *  "cross_site_refused" — rather than a fault. The server refuses any sign-in that
  *  names another site in Origin/Referer (or whose own Sec-Fetch-Site says
  *  cross-site) BEFORE it reads the credentials, and the session cookie is NOT
- *  written. That is a condition to communicate ("open freehire and sign in there"),
+ *  written. That is a condition to communicate ("open CareerSpark and sign in there"),
  *  not an outage to apologize for. The check is on the error CODE, not the status:
  *  a future 403 from an unrelated rule is not an origin refusal. */
 export function isCrossSiteRefusal(e: unknown): boolean {

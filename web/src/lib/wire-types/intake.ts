@@ -80,8 +80,8 @@ export interface SubmissionInput {
   salary_period?: string;
 }
 
-/** What freehire could parse from a pasted job URL, for the submit form to prefill —
- *  never persisted. A field freehire's own dictionaries derive better than any source
+/** What CareerSpark could parse from a pasted job URL, for the submit form to prefill —
+ *  never persisted. A field CareerSpark's own dictionaries derive better than any source
  *  page states it (skills, cities) is not included. */
 export type PrefillResult = components['schemas']['SubmissionPrefill'];
 

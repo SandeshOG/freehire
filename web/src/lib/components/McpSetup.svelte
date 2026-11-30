@@ -41,14 +41,14 @@
       directory: {
         url: 'https://claude.ai/directory/freehire',
         brand: siClaude,
-        note: 'Open the freehire listing',
+        note: 'Open the CareerSpark listing',
       },
       steps: [
         'Open Settings, then Connectors.',
         'Choose Add custom connector.',
-        'Name it freehire, paste the address, and choose Add, then sign in to freehire when asked.',
-        'Start a new chat, turn the freehire connector on, and ask a job question.',
-        'If Claude says freehire is set up as not requiring sign-in, remove the connector and add it again: connectors added before 13 November 2026 were saved without sign-in.',
+        'Name it CareerSpark, paste the address, and choose Add, then sign in to CareerSpark when asked.',
+        'Start a new chat, turn the CareerSpark connector on, and ask a job question.',
+        'If Claude says CareerSpark is set up as not requiring sign-in, remove the connector and add it again: connectors added before 13 November 2026 were saved without sign-in.',
       ],
     },
     {
@@ -60,14 +60,14 @@
       directory: {
         url: CHATGPT_APP_URL,
         brand: OPENAI_MARK,
-        note: 'One click, then sign in to freehire',
+        note: 'One click, then sign in to CareerSpark',
       },
       steps: [
         'The directory listing above and a custom connection are separate install options. Custom connections require your ChatGPT workspace to allow adding MCP servers and using the tools you need.',
         'Open Plugins and choose Add, then Add custom MCP server.',
-        'Name it freehire and paste the address.',
-        'Choose OAuth, then sign in to freehire and approve the connection.',
-        'In a new chat, pick freehire from the + menu and ask a job question.',
+        'Name it CareerSpark and paste the address.',
+        'Choose OAuth, then sign in to CareerSpark and approve the connection.',
+        'In a new chat, pick CareerSpark from the + menu and ask a job question.',
       ],
     },
     {
@@ -78,9 +78,9 @@
       mono: true,
       steps: [
         'Open Connect apps in the sidebar.',
-        'Add a custom app, name it freehire, and paste the address.',
-        'Grok Bot asks you to sign in to freehire; finish it in your browser.',
-        'In a chat, type @ and pick freehire, then ask a job question.',
+        'Add a custom app, name it CareerSpark, and paste the address.',
+        'Grok Bot asks you to sign in to CareerSpark; finish it in your browser.',
+        'In a chat, type @ and pick CareerSpark, then ask a job question.',
       ],
     },
     {
@@ -89,7 +89,7 @@
       domain: 'claude.ai',
       logo: '/brands/claude-code.svg',
       steps: ['Run this once in your terminal, then ask Claude Code a job question.'],
-      snippet: (u) => `claude mcp add --transport http freehire ${u}`,
+      snippet: (u) => `claude mcp add --transport http CareerSpark ${u}`,
     },
     {
       id: 'codex',
@@ -98,10 +98,10 @@
       logo: '/brands/codex.svg',
       mono: true,
       steps: [
-        'Run the command below in your terminal to add freehire to Codex.',
+        'Run the command below in your terminal to add CareerSpark to Codex.',
         'Run codex mcp list to verify the server is configured, then start a new Codex session and ask a job question.',
       ],
-      snippet: (u) => `codex mcp add freehire --url ${u}`,
+      snippet: (u) => `codex mcp add CareerSpark --url ${u}`,
     },
     {
       // Gemini's own web app has no way to add an MCP server; its CLI does.
@@ -109,7 +109,7 @@
       label: 'Gemini CLI',
       domain: 'gemini.google.com',
       steps: ['Run this once in your terminal, then ask Gemini CLI a job question.'],
-      snippet: (u) => `gemini mcp add --transport http freehire ${u}`,
+      snippet: (u) => `gemini mcp add --transport http CareerSpark ${u}`,
     },
     {
       id: 'cursor',
@@ -124,7 +124,7 @@
       file: '~/.cursor/mcp.json',
       snippet: (u) => `{
   "mcpServers": {
-    "freehire": { "url": "${u}" }
+    "CareerSpark": { "url": "${u}" }
   }
 }`,
     },
@@ -272,7 +272,7 @@
         <div class="max-w-2xl">
           <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
             One connection for search and your account: jobs, employers and market data, plus your profile, saved jobs,
-            tracking and alerts. Your assistant asks you to sign in to freehire when you add it.
+            tracking and alerts. Your assistant asks you to sign in to CareerSpark when you add it.
           </p>
 
           <div class="mt-4 flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2">
@@ -311,11 +311,11 @@
               {#if h.id === 'codex'}
                 Then run <code>codex mcp login freehire</code> and approve the connection in your browser.
               {:else if h.id === 'claude-code'}
-                Then use <code>/mcp</code> inside Claude Code and choose Authenticate for freehire, and approve the connection
+                Then use <code>/mcp</code> inside Claude Code and choose Authenticate for CareerSpark, and approve the connection
                 in your browser.
               {:else}
                 If your assistant does not open sign-in on its own, use its sign-in or authentication control and
-                approve the freehire connection in your browser.
+                approve the CareerSpark connection in your browser.
               {/if}
             </p>
           </div>
@@ -324,7 +324,7 @@
     {/each}
 
     {#if !compact}
-      {@const agentPrompt = `Add the freehire MCP server to ${selected?.label ?? 'this assistant'}. Its address is ${url} (streamable HTTP transport) and it requires OAuth sign-in: start it and let me approve access in my browser. When it is connected, run one job search to confirm it works, then tell me it is ready.`}
+      {@const agentPrompt = `Add the CareerSpark MCP server to ${selected?.label ?? 'this assistant'}. Its address is ${url} (streamable HTTP transport) and it requires OAuth sign-in: start it and let me approve access in my browser. When it is connected, run one job search to confirm it works, then tell me it is ready.`}
       <div class="mt-8 max-w-2xl">
         <h3 class="text-sm font-medium">Or copy this and send it to your agent</h3>
         <figure class="mt-3 overflow-hidden rounded-xl border border-border bg-secondary/60 shadow-sm">

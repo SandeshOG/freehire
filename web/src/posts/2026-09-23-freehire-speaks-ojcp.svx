@@ -1,7 +1,7 @@
 ---
 title: Any AI agent can now search our jobs, through an open standard
 date: 2026-09-23
-summary: 'freehire speaks OJCP — a draft open standard for how an AI agent asks a job board for jobs. No integration, no API key: an agent reads one file and knows how to search us.'
+summary: 'CareerSpark speaks OJCP — a draft open standard for how an AI agent asks a job board for jobs. No integration, no API key: an agent reads one file and knows how to search us.'
 type: changelog
 tags:
   - api
@@ -14,11 +14,11 @@ If you ask an AI assistant to find you a job today, it mostly scrapes. It loads
 pages built for human eyes and guesses at what's a salary and what's a footer.
 That's why the answers are often stale, or quietly wrong.
 
-freehire now supports **[OJCP](https://spec.ojcp.dev/)** — the Open Job Context
+CareerSpark now supports **[OJCP](https://spec.ojcp.dev/)** — the Open Job Context
 Protocol, a draft open standard for how an agent asks a job board for jobs
 directly. An agent reads one file at
-[/.well-known/ojcp.json](https://freehire.me/.well-known/ojcp.json), learns what
-we offer, and starts asking. Nobody has to write an integration for freehire
+[/.well-known/ojcp.json](https://careersparksco.in/.well-known/ojcp.json), learns what
+we offer, and starts asking. Nobody has to write an integration for CareerSpark
 specifically — that's the whole point of a standard.
 
 Three things an agent can do:

@@ -104,16 +104,17 @@ export function pageWithinWindow(page: number): boolean {
   return page <= MAX_PAGE;
 }
 
-/** Row offset the given page starts at. */
-export function pageOffset(page: number): number {
-  return (page - 1) * PAGE_SIZE;
+/** Row offset the given page starts at. `size` is the page's row count (PAGE_SIZE
+ *  unless the caller pages smaller, e.g. the CareerSpark feed's 15). */
+export function pageOffset(page: number, size: number = PAGE_SIZE): number {
+  return (page - 1) * size;
 }
 
 /** How many pages `total` matches make, capped at what the API will serve. Always
  *  at least 1: an empty result set is still one (empty) page. */
-export function pageCount(total: number | undefined): number {
+export function pageCount(total: number | undefined, size: number = PAGE_SIZE): number {
   if (!total || total <= 0) return 1;
-  return Math.min(Math.ceil(total / PAGE_SIZE), MAX_PAGE);
+  return Math.min(Math.ceil(total / size), MAX_PAGE);
 }
 
 /** Whether `page` addresses rows that exist, which is what a listing `load` has to
@@ -127,8 +128,8 @@ export function pageCount(total: number | undefined): number {
  *
  *  Page 1 always exists: a listing with nothing in it today is still a real landing
  *  page, and 404-ing it would drop a URL that refills tomorrow. */
-export function pageExists(page: number, total: number | undefined): boolean {
-  return page <= pageCount(total);
+export function pageExists(page: number, total: number | undefined, size: number = PAGE_SIZE): boolean {
+  return page <= pageCount(total, size);
 }
 
 /** Page numbers to render as links, with `null` marking an elided run.

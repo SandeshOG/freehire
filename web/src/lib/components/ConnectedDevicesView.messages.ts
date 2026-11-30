@@ -3,7 +3,7 @@ import { defineMessages } from '#lib/i18n/t.js';
 export const messages = defineMessages(
   {
     title: 'Connected devices',
-    intro: 'MCP clients — like Claude, Cursor, or ChatGPT — you have approved to act as your freehire account.',
+    intro: 'MCP clients — like Claude, Cursor, or ChatGPT — you have approved to act as your CareerSpark account.',
     ask: {
       title: 'What to ask your agent',
       intro: 'Once a client is connected, try one of these.',
@@ -46,7 +46,7 @@ export const messages = defineMessages(
     ru: {
       title: 'Подключённые устройства',
       intro:
-        'MCP-клиенты — например, Claude, Cursor или ChatGPT — которым вы разрешили действовать от имени вашего аккаунта freehire.',
+        'MCP-клиенты — например, Claude, Cursor или ChatGPT — которым вы разрешили действовать от имени вашего аккаунта CareerSpark.',
       ask: {
         title: 'Что попросить у агента',
         intro: 'Когда клиент подключён, попробуйте один из запросов.',

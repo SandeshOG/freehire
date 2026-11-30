@@ -9,7 +9,7 @@ tags:
 draft: false
 ---
 
-freehire pulls jobs from hundreds of company career boards, and some of them go
+CareerSpark pulls jobs from hundreds of company career boards, and some of them go
 down, rate-limit us, or quietly change under our feet. Until now that health lived
 only in our logs.
 

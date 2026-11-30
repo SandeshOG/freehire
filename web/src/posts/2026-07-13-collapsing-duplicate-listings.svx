@@ -9,7 +9,7 @@ tags:
 draft: false
 ---
 
-Someone searching freehire wants each opening once. But the same role is often posted in
+Someone searching CareerSpark wants each opening once. But the same role is often posted in
 several places: on the company's own careers page, and again on one or more job-board
 aggregators that re-list it. We crawl both, so without care the same job shows up two or
 three times.

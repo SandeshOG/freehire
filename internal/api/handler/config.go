@@ -57,6 +57,18 @@ type Config struct {
 	AppleNative         *appleauth.Client
 	AppleGrantKeys      *appleauth.KeyRing
 	Search              *search.Client
+	// SearchFTS is CareerSpark's Postgres full-text searcher, used INSTEAD of
+	// Meilisearch when Search is nil (see newSearchBackends). It serves only
+	// the jobs search; facets, company search and sitemaps stay unconfigured
+	// and answer as if search were off.
+	SearchFTS *search.FTS
+	// IndiaOnly is CareerSpark's fork flag (CAREERSPARK_INDIA_ONLY): the jobs
+	// list/detail/search serve India postings only, and detail reads require
+	// a paid (Pro) subscription — the ₹79/month Razorpay paywall.
+	IndiaOnly bool
+	// Razorpay is CareerSpark's payment provider (₹79/month Pro). Nil or
+	// unconfigured answers its routes as absent, like Stripe's billing.
+	Razorpay *billing.Razorpay
 	// Suggest answers the search box's completions from the dictionary index (cmd/build-suggestions writes it).
 	// Nil disables /suggest with a 503; the rest of the site is unaffected and the box offers nothing.
 	Suggest *suggest.Service

@@ -22,7 +22,7 @@
   <g transform="translate(80 92) scale(0.07)">
     <path fill="#fafafa" fill-rule="evenodd" d="M256 56C366.457 56 456 145.543 456 256C456 366.457 366.457 456 256 456C145.543 456 56 366.457 56 256C56 145.543 145.543 56 256 56ZM256 166L346 256L256 346L166 256L256 166Z"/>
   </g>
-  <text x="128" y="119" font-size="24" font-weight="600">freehire</text>
+  <text x="128" y="119" font-size="24" font-weight="600">CareerSpark</text>
   <text x="232" y="119" font-size="24" class="dim">· engineering</text>
 
   <text x="80" y="228" font-size="72" font-weight="800" letter-spacing="-2">Search JSON got</text>
@@ -57,5 +57,5 @@
 
   <!-- footer -->
   <text x="80" y="1128" font-size="18" class="dim">Intel i7-8700, 1 core, median of 6 runs · request latency: median over 7 days</text>
-  <text x="1120" y="1128" font-size="20" font-weight="600" text-anchor="end">freehire.me/blog</text>
+  <text x="1120" y="1128" font-size="20" font-weight="600" text-anchor="end">careersparksco.in/blog</text>
 </svg>

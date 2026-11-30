@@ -65,6 +65,12 @@ describe('pageOffset', () => {
     expect(pageOffset(5)).toBe(80);
   });
 
+  it('pages by the given size when the caller pages smaller', () => {
+    expect(pageOffset(1, 15)).toBe(0);
+    expect(pageOffset(2, 15)).toBe(15);
+    expect(pageOffset(3, 15)).toBe(30);
+  });
+
   // offset+limit must stay within the API's window, or it answers 400.
   it('keeps the last page inside the search window', () => {
     expect(pageOffset(MAX_PAGE) + PAGE_SIZE).toBeLessThanOrEqual(API_WINDOW);
@@ -101,6 +107,12 @@ describe('pageCount', () => {
 
   it('handles a missing total as a single page', () => {
     expect(pageCount(undefined)).toBe(1);
+  });
+
+  it('counts pages by the given size when the caller pages smaller', () => {
+    expect(pageCount(15, 15)).toBe(1);
+    expect(pageCount(16, 15)).toBe(2);
+    expect(pageCount(30, 15)).toBe(2);
   });
 });
 

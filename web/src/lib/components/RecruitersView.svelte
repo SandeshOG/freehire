@@ -13,11 +13,11 @@
     },
     {
       title: 'Publish your vacancy',
-      body: 'Add the role, location, and skills. Send applicants to your existing ATS or accept applications on freehire.',
+      body: 'Add the role, location, and skills. Send applicants to your existing ATS or accept applications on CareerSpark.',
     },
     {
       title: 'Review applications as a team',
-      body: 'For applications submitted on freehire, open the vacancy inbox and invite recruiters to work with you.',
+      body: 'For applications submitted on CareerSpark, open the vacancy inbox and invite recruiters to work with you.',
     },
   ];
 </script>
@@ -29,7 +29,7 @@
         Post tech jobs. Manage applicants.
       </h1>
       <p class="max-w-md text-lg leading-relaxed text-muted-foreground">
-        Publish your vacancy for free. Accept applications on freehire to review résumés, track hiring stages, and email
+        Publish your vacancy for free. Accept applications on CareerSpark to review résumés, track hiring stages, and email
         candidates from one shared workspace.
       </p>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -94,14 +94,14 @@
         See how each vacancy performs
       </h2>
       <p class="mt-3 max-w-xl leading-relaxed text-muted-foreground">
-        See daily unique views, clicks on Apply, and applications delivered through freehire over the last 30 completed
+        See daily unique views, clicks on Apply, and applications delivered through CareerSpark over the last 30 completed
         days. The report also shows clicks per view.
       </p>
     </div>
     <figure class="min-w-0 rounded-xl bg-muted p-3 sm:p-5 lg:col-span-3">
       <img
         src="/recruiters/analytics.webp"
-        alt="The vacancy report showing daily unique views, Apply clicks, applications via freehire, and clicks per view."
+        alt="The vacancy report showing daily unique views, Apply clicks, applications via CareerSpark, and clicks per view."
         width="886"
         height="218"
         class="block h-auto w-full rounded-lg border border-border"

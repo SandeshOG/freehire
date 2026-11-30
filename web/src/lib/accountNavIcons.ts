@@ -7,7 +7,6 @@
 // section without an icon is a compile error, not a runtime `<undefined />`.
 import {
   User,
-  Bot,
   LayoutList,
   Activity,
   BellRing,
@@ -39,7 +38,6 @@ import type { AccountNavItem, WorkspaceId } from './accountNav';
 
 export const accountNavIcons: Record<AccountNavItem['href'], LucideIcon> = {
   '/my/profile': User,
-  '/my/assistant': Bot,
   '/my/cvs': ScrollText,
   // The same radar the invitation card carries, so the card and the section it opens
   // read as one feature.

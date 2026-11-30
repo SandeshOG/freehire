@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
 
 	"github.com/strelov1/freehire/internal/api/apigen"
 	"github.com/strelov1/freehire/internal/application/agentview"
@@ -33,6 +34,9 @@ import (
 // nil when Meilisearch is unconfigured (the endpoints then report 503).
 type searchHandlers struct {
 	search searcher
+	// indiaOnly is CareerSpark's fork flag: the jobs search serves India
+	// postings only, and free callers see only postings at least 15 days old.
+	indiaOnly bool
 	// descriptions loads full job descriptions by internal id, to rehydrate the
 	// truncated search preview on the agent search endpoint. *db.Queries in
 	// production; a fake in tests.
@@ -103,13 +107,32 @@ func newSearchHandlers(search searcher, facets facetCounter, queries *db.Queries
 	return h
 }
 
+// searchRateLimit bounds the FTS search surfaces to 10 requests/minute per
+// client IP (CareerSpark Micro operating config: FTS is the most expensive
+// query). The key is Fiber's client IP, which is X-Real-IP behind nginx —
+// cmd/server sets ProxyHeader to X-Real-IP and the host nginx must pass it
+// (DEPLOY.md); without it every client shares the 127.0.0.1 bucket.
+func searchRateLimit() fiber.Handler {
+	return limiter.New(limiter.Config{
+		Max:        10,
+		Expiration: time.Minute,
+		LimitReached: func(_ *fiber.Ctx) error {
+			return fiber.NewError(fiber.StatusTooManyRequests, "too many search requests")
+		},
+	})
+}
+
 func (h *searchHandlers) register(api fiber.Router, mw middleware, contract fiber.Handler) {
 	// Literal routes are registered before the /jobs/:slug param route (see
 	// Register) so they are not read as slugs.
-	api.Get("/jobs/search", mw.optional, contract)
+	// One shared limiter for both search surfaces: the FTS query is the most
+	// expensive read, and the agent search runs the same backend.
+	searchLimit := searchRateLimit()
+	api.Get("/jobs/search", searchLimit, mw.optional, contract)
 	// Agent search: same query as /jobs/search, but always full descriptions in a
 	// selectable format for programmatic consumers. Public, like the other reads.
 	api.Get("/agent/jobs/search",
+		searchLimit,
 		agentViews(h.agentViews, agentview.SurfaceAgentAPI), contract)
 	api.Get("/jobs/facets", contract)
 	api.Get("/jobs/:slug/similar", contract)
@@ -176,11 +199,13 @@ func (h *searchHandlers) SearchJobs(ctx context.Context, _ apigen.SearchJobsPara
 	appliedFrag, appliedIgnored := h.appliedCompanyExclusionFor(ctx, userID, vals)
 	match, matchIgnored := h.skillMatchFilterFor(ctx, userID, vals)
 	// The answer depends on who asked, under a URL that does not say so.
-	private := match != nil ||
+	// CareerSpark's India-only search also varies by Pro status: a free
+	// caller sees live postings masked, a Pro caller sees them in full.
+	private := h.indiaOnly || match != nil ||
 		(userID != 0 && !seenIgnored && wantsParam(vals, hideSeenParam)) ||
 		(userID != 0 && !appliedIgnored && wantsParam(vals, hideAppliedCompaniesParam))
 	data := isDataPlanRequest(ctx)
-	out, err := h.runJobSearch(ctx, vals, userID, seen, appliedFrag, match, !data)
+	out, err := h.runJobSearch(ctx, vals, userID, seen, appliedFrag, match, !data, wantsLiveFeed(vals))
 	if errors.Is(err, context.DeadlineExceeded) {
 		return nil, fiber.NewError(fiber.StatusServiceUnavailable, "search temporarily unavailable")
 	}
@@ -205,6 +230,14 @@ func (h *searchHandlers) SearchJobs(ctx context.Context, _ apigen.SearchJobsPara
 	h.attachGhost(ctx, res.Hits, views)
 	h.markSponsored(res.Hits, views, out.ads)
 	hideOrigins(ctx, views)
+	// CareerSpark: the search backends already narrow free callers to the
+	// delayed feed (FreeOnly), so this masks only what a backend lets
+	// through — a live row served to a free or anonymous caller, or a
+	// backend that does not honour FreeOnly. The paid API plans' reads
+	// serve full details by design.
+	if h.indiaOnly && !isDataPlanRequest(ctx) {
+		jobview.MaskLiveForFree(views, !h.freeOnlyFor(ctx), time.Now())
+	}
 	raws, err := marshalRaws(views)
 	if err != nil {
 		return nil, err
@@ -290,7 +323,9 @@ func (o jobSearchOutcome) own(base []string) []string {
 // personal is the applied-company exclusion fragment; empty leaves the result unchanged.
 // match, when set, keeps only postings at or above the caller's minimum skill match (see
 // skillMatchFilter).
-func (h *searchHandlers) runJobSearch(ctx context.Context, vals url.Values, userID int64, exclude []int64, personal string, match *skillMatchFilter, withSponsored bool) (jobSearchOutcome, error) {
+// liveFeed asks for the live Pro feed (see feedParam). Only the public job search
+// passes it; the agent search keeps the delayed free feed.
+func (h *searchHandlers) runJobSearch(ctx context.Context, vals url.Values, userID int64, exclude []int64, personal string, match *skillMatchFilter, withSponsored bool, liveFeed bool) (jobSearchOutcome, error) {
 	if h.search == nil {
 		return jobSearchOutcome{}, fiber.NewError(fiber.StatusServiceUnavailable, "search is not available")
 	}
@@ -315,7 +350,7 @@ func (h *searchHandlers) runJobSearch(ctx context.Context, vals url.Values, user
 	if err != nil {
 		return jobSearchOutcome{}, err
 	}
-	out, err := h.executeJobSearch(ctx, vals, jobSearchInput{limit: limit, offset: offset, former: former, hasFormer: formerApplied, watch: watch, hasWatch: watchApplied, vector: h.matchVectorFor(ctx, userID, vals), exclude: exclude, personal: personal, match: match, sponsored: withSponsored})
+	out, err := h.executeJobSearch(ctx, vals, jobSearchInput{limit: limit, offset: offset, former: former, hasFormer: formerApplied, watch: watch, hasWatch: watchApplied, vector: h.matchVectorFor(ctx, userID, vals), exclude: exclude, personal: personal, match: match, sponsored: withSponsored, liveFeed: liveFeed})
 	// Both are one person's own sets; no shared cache may keep the answer.
 	out.private = formerApplied || watchApplied
 	return out, err
@@ -334,6 +369,21 @@ type jobSearchInput struct {
 	match         *skillMatchFilter
 	// sponsored asks for the paid slots (see sponsoredPlacement); only the public job search does.
 	sponsored bool
+	// liveFeed asks for the live Pro feed (see feedParam): live rows even for a
+	// free caller, masked by the caller. Only the public job search sets it;
+	// every other search keeps the delayed free feed.
+	liveFeed bool
+}
+
+// freeOnlyFor reports whether the caller sees CareerSpark's delayed free
+// feed: true for anonymous callers, free accounts, and plan lookups that
+// fail; false for paid (Pro/Ultra) callers and upstream (indiaOnly off).
+func (h *searchHandlers) freeOnlyFor(ctx context.Context) bool {
+	if !h.indiaOnly {
+		return false
+	}
+	callerID, signedIn := auth.UserIDFromContext(ctx)
+	return !callerIsPro(ctx, h.queries, callerID, signedIn)
 }
 
 func (h *searchHandlers) executeJobSearch(ctx context.Context, vals url.Values, in jobSearchInput) (jobSearchOutcome, error) {
@@ -371,6 +421,11 @@ func (h *searchHandlers) executeJobSearch(ctx context.Context, vals url.Values, 
 		Prefix:  wantsParam(vals, qPrefixParam),
 		Limit:   limit,
 		Offset:  offset,
+		// CareerSpark free tier: the delayed feed, unless the caller asked for
+		// the live Pro feed — live rows then, masked for a free caller by the
+		// projection above. Anonymous callers and plan lookups that fail read
+		// as free, never as live.
+		FreeOnly: h.freeOnlyFor(ctx) && !in.liveFeed,
 	}
 
 	if strict && len(qFieldsIgnored) > 0 {
@@ -405,6 +460,7 @@ func (h *searchHandlers) executeJobSearch(ctx context.Context, vals url.Values, 
 		retry := search.SearchParams{
 			Query: vals.Get("q"), Filter: withExcludedIDs(withFilterGroup(companyFilter, personal), exclude),
 			Sort: sort, Vector: vector, QFields: qFields, Prefix: params.Prefix, Limit: limit, Offset: offset,
+			FreeOnly: params.FreeOnly,
 		}
 		if in.match != nil {
 			res, err = in.match.scan(ctx, h.search, retry)

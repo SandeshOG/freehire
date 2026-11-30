@@ -57,7 +57,7 @@
   ];
 </script>
 
-<!-- The /jobs-api landing's pricing comparison: freehire beside a record-metered API and a
+<!-- The /jobs-api landing's pricing comparison: CareerSpark beside a record-metered API and a
      crawler of your own. -->
 {#snippet cell(c: Cell, strong = false)}
   <span class="flex items-start gap-2 {strong ? 'text-foreground' : 'text-muted-foreground'}">
@@ -81,7 +81,7 @@
       <thead>
         <tr class="border-b border-border">
           <th scope="col" class="w-1/4 p-4 font-medium text-muted-foreground"><span class="sr-only">Feature</span></th>
-          <th scope="col" class="w-1/4 bg-primary/5 p-4 font-semibold">freehire</th>
+          <th scope="col" class="w-1/4 bg-primary/5 p-4 font-semibold">CareerSpark</th>
           <th scope="col" class="w-1/4 p-4 font-medium text-muted-foreground">Record-metered API</th>
           <th scope="col" class="w-1/4 p-4 font-medium text-muted-foreground">Your own crawler</th>
         </tr>

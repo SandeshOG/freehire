@@ -8,6 +8,7 @@
   import { api } from '#lib/api.js';
   import { isAuthenticated } from '#lib/auth.svelte.js';
   import { track } from '#lib/analytics.js';
+  import { spendApplyCredit } from '#lib/applyCredits.js';
   import { cardTags, cardTagsFromCard } from '#lib/enrichment.js';
   import { computeClientMatch, resolveMatchState } from '#lib/jobMatch.js';
   import { profileStore } from '#lib/profile.svelte.js';
@@ -103,12 +104,17 @@
   // the outbound `apply_url` (and the `source` the apply-intent event reports), not
   // `jobview.Card` (saved / lists / tracking board), so those surfaces render no button
   // (freehire#2755). The public API fills `url` only on a job without a redirect (a private
-  // job read by its owner), so it is the fallback. Neither link means a vacancy taking applications on freehire: its Apply opens
+  // job read by its owner), so it is the fallback. Neither link means a vacancy taking applications on CareerSpark: its Apply opens
   // its own job page, where the form is. A closed posting takes no applications, so it offers
   // no Apply at all.
   const applyJob = $derived('url' in job && (job.apply_url || job.url) && !job.closed_at ? job : null);
   // A paid slot: its links go through the click redirect that counts and charges the click.
   const sponsoredUrl = $derived('sponsored_url' in job && job.sponsored ? (job.sponsored_url ?? null) : null);
+  // CareerSpark: a card Apply goes through GET /apply/:slug, which spends one
+  // of the caller's 3 free applies for today server-side and redirects to the
+  // employer — the real company link is never in the page. Sponsored slots keep
+  // their own click redirect; a vacancy with no outbound link has no Apply.
+  const applyHref = $derived(sponsoredUrl ?? (applyJob ? `/apply/${job.public_slug}` : null));
   const directApply = $derived('direct_apply' in job && job.direct_apply === true && !job.closed_at);
   // The freshness badge, through the card's own gate: a projection that carries no
   // reality signal earns none, because on those surfaces the posting date alone would
@@ -234,7 +240,12 @@
   // A signed-out click gets an explicit choice: sign in/up to track the application,
   // or continue to the employer without an account.
   function onApplyClick(e: MouseEvent) {
-    if (applyJob) track('job_apply', { slug: applyJob.public_slug, source: applyJob.source });
+    // The click spends one of today's 3 free applies server-side (GET /apply/:slug);
+    // the display counter spends with it, so the feed's pill stays honest.
+    if (applyJob) {
+      track('job_apply', { slug: applyJob.public_slug, source: applyJob.source });
+      spendApplyCredit();
+    }
     if (!isAuthenticated()) {
       e.preventDefault();
       showApplyGate = true;
@@ -445,7 +456,7 @@
       slug={job.public_slug}
       title={job.title}
       {directApply}
-      applyUrl={sponsoredUrl ?? (applyJob?.apply_url || applyJob?.url) ?? null}
+      applyUrl={applyHref}
       sponsored={!!sponsoredUrl}
       {onApplyClick}
       onHide={onHide ? actions.hide : undefined}
@@ -470,7 +481,7 @@
   <JobRowApplyGate
     show={showApplyGate && !!applyJob}
     title={job.title}
-    url={sponsoredUrl ?? (applyJob?.apply_url || applyJob?.url) ?? ''}
+    url={applyHref ?? ''}
     onclose={() => (showApplyGate = false)}
   />
 </div>

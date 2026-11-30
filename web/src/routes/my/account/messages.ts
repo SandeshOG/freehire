@@ -2,7 +2,7 @@ import { defineMessages } from '#lib/i18n/t.js';
 
 export const messages = defineMessages(
   {
-    headTitle: 'Account · freehire',
+    headTitle: 'Account · CareerSpark',
     title: 'Account',
     subtitle: 'Your email, password, sign-in methods, language, and the devices signed in to this account.',
     cancel: 'Cancel',
@@ -26,7 +26,7 @@ export const messages = defineMessages(
       otherAddress: 'Use a different address',
       invalidEmail: 'That does not look like an email address.',
       sameEmail: 'That is already your email.',
-      emailTaken: 'Another freehire account already uses this email.',
+      emailTaken: 'Another CareerSpark account already uses this email.',
       tooSoon: 'A code was just sent. Wait a minute before asking for another.',
       invalidCode: 'That code is wrong or has expired. Check the mail, or send a new code.',
       unavailable: 'We cannot send email right now. Please try again later.',
@@ -67,7 +67,7 @@ export const messages = defineMessages(
       leaving: 'Opening…',
       linked: '{provider} is connected. You can now sign in with it.',
       identityInUse:
-        'That account already signs in to a different freehire account. Sign in there, or disconnect it from that account first.',
+        'That account already signs in to a different CareerSpark account. Sign in there, or disconnect it from that account first.',
       providerAlreadyLinked: 'A different account of this service is already connected here.',
       confirmExpired: 'The confirmation expired before the service answered. Please try again.',
       sessionChanged: 'You signed in again while connecting. Please try again.',
@@ -92,7 +92,7 @@ export const messages = defineMessages(
   },
   {
     ru: {
-      headTitle: 'Аккаунт · freehire',
+      headTitle: 'Аккаунт · CareerSpark',
       title: 'Аккаунт',
       // "сессии", matching the `sessions.heading` below — the subtitle said
       // "сеансы" for the same thing.
@@ -119,7 +119,7 @@ export const messages = defineMessages(
         otherAddress: 'Указать другой адрес',
         invalidEmail: 'Это не похоже на адрес почты.',
         sameEmail: 'Это и так ваша почта.',
-        emailTaken: 'Эта почта уже используется другим аккаунтом freehire.',
+        emailTaken: 'Эта почта уже используется другим аккаунтом CareerSpark.',
         tooSoon: 'Код только что отправлен. Подождите минуту, прежде чем запросить новый.',
         invalidCode: 'Код неверный или устарел. Проверьте письмо или запросите новый код.',
         unavailable: 'Сейчас мы не можем отправить письмо. Попробуйте позже.',
@@ -161,7 +161,7 @@ export const messages = defineMessages(
         leaving: 'Открываем…',
         linked: '{provider} подключён. Теперь через него можно входить.',
         identityInUse:
-          'Этот аккаунт уже используется для входа в другой аккаунт freehire. Войдите туда или сначала отвяжите его там.',
+          'Этот аккаунт уже используется для входа в другой аккаунт CareerSpark. Войдите туда или сначала отвяжите его там.',
         providerAlreadyLinked: 'К аккаунту уже подключён другой аккаунт этого сервиса.',
         confirmExpired: 'Подтверждение истекло, пока сервис отвечал. Попробуйте ещё раз.',
         sessionChanged: 'Во время подключения вы вошли заново. Попробуйте ещё раз.',

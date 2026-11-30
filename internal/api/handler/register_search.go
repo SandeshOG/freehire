@@ -18,6 +18,12 @@ type searchBackends struct {
 }
 
 func newSearchBackends(cfg Config) searchBackends {
+	// CareerSpark: no Meilisearch. When the FTS searcher is configured it
+	// serves the jobs search alone; facets, company search and sitemaps stay
+	// nil, so their endpoints answer as if search were off.
+	if cfg.SearchFTS != nil {
+		return searchBackends{jobs: cfg.SearchFTS}
+	}
 	if cfg.Search == nil {
 		return searchBackends{}
 	}

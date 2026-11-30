@@ -70,13 +70,13 @@ export function jobsApi({ call, request, requestData, baseUrl }: Http) {
     return requestData<Display>(`/api/v1/jobs/${slug}/apply-form`);
   }
 
-  /** The application form of a vacancy that takes applications on freehire, with the
+  /** The application form of a vacancy that takes applications on CareerSpark, with the
    *  caller's prefill and whether they already applied. 404 for any other posting. */
   async function getDirectApplyForm(slug: string): Promise<DirectApplyForm> {
     return requestData<DirectApplyForm>(`/api/v1/jobs/${encodeURIComponent(slug)}/direct-apply`);
   }
 
-  /** Apply on freehire: the employer receives the CV and answers by email. */
+  /** Apply on CareerSpark: the employer receives the CV and answers by email. */
   async function sendDirectApplication(slug: string, input: DirectApplication): Promise<void> {
     await call(
       `/api/v1/jobs/${encodeURIComponent(slug)}/direct-apply`,

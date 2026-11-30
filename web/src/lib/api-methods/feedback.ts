@@ -4,6 +4,17 @@ import type { Page, Slice } from '../api-types';
 import { jsonBody, toSlice } from '../api-core';
 
 export function feedbackApi({ call, request, requestData }: Http) {
+  /** Site feedback (problem / idea / praise) from the /feedback form. Public —
+   *  no sign-in needed. The server logs it for the team; nothing is stored. */
+  async function submitSiteFeedback(input: {
+    kind: 'problem' | 'idea' | 'praise';
+    message: string;
+    email?: string;
+    page?: string;
+  }): Promise<void> {
+    await call('/api/v1/feedback', jsonBody('POST', input));
+  }
+
   /** A company's feedback, newest first, offset-paginated. Public. */
   async function listCompanyFeedback(slug: string, limit: number, offset: number): Promise<Slice<CompanyFeedback>> {
     const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
@@ -65,6 +76,7 @@ export function feedbackApi({ call, request, requestData }: Http) {
   }
 
   return {
+    submitSiteFeedback,
     listCompanyFeedback,
     getMyCompanyFeedback,
     upsertCompanyFeedback,

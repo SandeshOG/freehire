@@ -4,10 +4,11 @@
 import type { JobFilters } from './facetModel';
 
 /** The feed's ordering vocabulary. Deliberately short: this is not a general sort
- *  control (the API also accepts created_at and the salary bounds), it is the two
- *  orderings the endpoint defaults between, plus the profile-match feed and the
- *  most-opened feed. */
-export type JobSort = 'relevance' | 'newest' | 'views' | 'match';
+ *  control (the API also accepts created_at), it is the two orderings the
+ *  endpoint defaults between, plus the profile-match feed, the most-opened feed,
+ *  and the two salary orderings (the endpoint's salary_min/salary_max sorts,
+ *  see searchSortable in internal/api/handler/search_params.go). */
+export type JobSort = 'relevance' | 'newest' | 'views' | 'match' | 'salaryAsc' | 'salaryDesc';
 
 /** The ordering the endpoint applies when a request carries no `sort` at all:
  *  relevance under query text, posting date without it (see `searchSort` in
@@ -35,9 +36,11 @@ export function effectiveSort(f: JobFilters): JobSort {
 
 const SORT_LABEL: Record<JobSort, string> = {
   relevance: 'Relevance',
-  newest: 'Newest',
+  newest: 'Newest first',
   views: 'Most viewed',
   match: 'Best match',
+  salaryAsc: 'Salary: Low to High',
+  salaryDesc: 'Salary: High to Low',
 };
 
 export interface SortOption {
@@ -63,7 +66,14 @@ export function sortOptionsFor(q: string): SortOption[] {
   // from them answered "why can I not sort by fit here?" with nothing at all — and it
   // hid the reason to fill in a profile from exactly the people who have not. What they
   // get instead is an explanation of what the ordering needs; see matchSortNeedsSkills.
-  const values: JobSort[] = [...(q ? (['relevance'] as const) : []), 'newest', 'views', 'match'];
+  const values: JobSort[] = [
+    ...(q ? (['relevance'] as const) : []),
+    'newest',
+    'salaryAsc',
+    'salaryDesc',
+    'views',
+    'match',
+  ];
   return values.map((value) => ({ value, label: SORT_LABEL[value] }));
 }
 

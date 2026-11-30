@@ -7,7 +7,6 @@
 
   const repoUrl = 'https://github.com/strelov1/freehire';
   const issuesUrl = 'https://github.com/strelov1/freehire/issues';
-  const telegramUrl = 'https://t.me/freehiredev';
   const contactEmail = 'hello@freehire.me';
 
   const canonical = $derived(`${page.url.origin}/support`);
@@ -19,8 +18,8 @@
 </script>
 
 <Seo
-  title="Support — freehire"
-  description="Help with freehire on the web and in the mobile app: how the profile match works, managing your subscription, deleting your account, and how to reach us."
+  title="Support — CareerSpark"
+  description="Help with CareerSpark on the web and in the mobile app: how the profile match works, managing your subscription, deleting your account, and how to reach us."
   {canonical}
 />
 
@@ -35,7 +34,7 @@
       Something not working, or not behaving the way you expected? Write to
       <a href="mailto:{contactEmail}" class={link}>{contactEmail}</a> — a person reads it. For anything that looks like
       a bug, an issue on
-      <a href={issuesUrl} class={link}>GitHub</a> is even better: freehire is open source, so you can watch the fix happen.
+      <a href={issuesUrl} class={link}>GitHub</a> is even better: CareerSpark is open source, so you can watch the fix happen.
     </p>
 
     {#if isAuthenticated()}
@@ -67,10 +66,6 @@
           <span class="text-foreground">GitHub issues</span> —
           <a href={issuesUrl} class={link}>report a bug or request a feature</a>. Public, and the fastest route to a
           fix.
-        </li>
-        <li>
-          <span class="text-foreground">Telegram</span> —
-          <a href={telegramUrl} class={link}>@freehiredev</a>, for questions and release notes.
         </li>
       </ul>
     </section>
@@ -108,7 +103,7 @@
       <div class="flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
         <p>
           <span class="text-foreground">What does "Open 75d" mean on a card?</span> How long the posting has actually been
-          open, when that is longer than its date suggests. freehire also marks a posting that has been reposted, or that
+          open, when that is longer than its date suggests. CareerSpark also marks a posting that has been reposted, or that
           has several live copies — the signals that usually mean a role is not really being filled.
         </p>
         <p>
@@ -117,7 +112,7 @@
         </p>
         <p>
           <span class="text-foreground">The apply button opens someone else's site.</span> That is the employer's own application
-          form. freehire aggregates postings; it does not receive applications, and never applies on your behalf.
+          form. CareerSpark aggregates postings; it does not receive applications, and never applies on your behalf.
         </p>
       </div>
     </section>
@@ -157,7 +152,7 @@
       <h2 class="text-xl font-semibold tracking-tight">The mobile app</h2>
       <div class="flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
         <p>
-          <span class="text-foreground">Notifications are not arriving.</span> Check that notifications are allowed for freehire
+          <span class="text-foreground">Notifications are not arriving.</span> Check that notifications are allowed for CareerSpark
           in your device settings, and that the device is listed on your account. Signing out removes that device's registration.
         </p>
         <p>
@@ -176,7 +171,7 @@
           <a href={resolve('/delete-account')} class={link}>Deleting your account</a> — how, and what it removes.
         </li>
         <li>
-          <a href={resolve('/how-it-works')} class={link}>How freehire works</a> — where the jobs come from and how they are
+          <a href={resolve('/how-it-works')} class={link}>How CareerSpark works</a> — where the jobs come from and how they are
           deduplicated.
         </li>
         <li><a href={repoUrl} class={link}>Source code</a> — the honest answer to "what does it do with my data".</li>

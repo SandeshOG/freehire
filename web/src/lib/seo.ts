@@ -7,10 +7,10 @@ import { filtersFromParams, filtersToParams } from './facetModel';
 import { parsePage } from './pagination';
 import type { Company, Job, JobCard } from './types';
 
-export const SITE = 'freehire';
+export const SITE = 'CareerSpark';
 // Site-level facts reused across the homepage WebSite/Organization schema.
 const SITE_DESCRIPTION =
-  'Freehire is an open-source search engine for tech jobs: it indexes millions of openings straight from company career boards, deduplicates them, and tags each with stack, seniority and location. Free and open source.';
+  'CareerSpark is an open-source search engine for tech jobs: it indexes millions of openings straight from company career boards, deduplicates them, and tags each with stack, seniority and location. Free and open source.';
 const SITE_GITHUB = 'https://github.com/strelov1/freehire';
 
 /** One question/answer pair; the shape shared by the visible FAQ and its schema. */
@@ -80,28 +80,28 @@ export function companyMetaDescription(company: Company, max = 200): string {
 
   let text: string;
   if (lead && factClause) {
-    text = `${lead} — ${factClause}. Open roles on freehire.`;
+    text = `${lead} — ${factClause}. Open roles on CareerSpark.`;
   } else if (lead) {
-    text = `${lead}. Open roles at ${company.name} on freehire.`;
+    text = `${lead}. Open roles at ${company.name} on CareerSpark.`;
   } else if (factClause) {
-    text = `${company.name}: ${factClause}. Open roles on freehire.`;
+    text = `${company.name}: ${factClause}. Open roles on CareerSpark.`;
   } else {
-    text = `Open jobs at ${company.name}, aggregated by freehire.`;
+    text = `Open jobs at ${company.name}, aggregated by CareerSpark.`;
   }
 
   if (text.length <= max) return text;
   return `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
-/** "<title> — <company> · freehire" for the document title. */
+/** "<title> — <company> · CareerSpark" for the document title. */
 export function jobPageTitle(job: Job): string {
   const lead = job.company ? `${job.title} — ${job.company}` : job.title;
   return `${lead} · ${SITE}`;
 }
 
-/** "<name> — <n> open jobs · freehire" for a company page's document title.
+/** "<name> — <n> open jobs · CareerSpark" for a company page's document title.
  *
- *  The bare "<name> · freehire" it replaces ran as short as 18 characters, which
+ *  The bare "<name> · CareerSpark" it replaces ran as short as 18 characters, which
  *  left most of the SERP title width unused and read identically whether the
  *  company had one opening or six thousand. The count is the fact a searcher is
  *  actually weighing, and it is the same live total the page's own heading shows.
@@ -117,9 +117,9 @@ export function companyPageTitle(name: string, total: number | undefined): strin
   return `${name} — ${roles} · ${SITE}`;
 }
 
-/** "<n> companies hiring in tech · freehire" for the /companies directory title.
+/** "<n> companies hiring in tech · CareerSpark" for the /companies directory title.
  *
- *  The bare "Companies · freehire" it replaces was 20 characters that named no
+ *  The bare "Companies · CareerSpark" it replaces was 20 characters that named no
  *  subject: nothing in it could match a query, and most of the SERP title width went
  *  to the brand. The count is the fact a searcher weighs, and it is the same total
  *  the page's own heading and its ItemList describe.
@@ -298,7 +298,7 @@ export function websiteJsonLd(origin: string): Record<string, unknown> {
   };
 }
 
-/** schema.org Organization for freehire itself (the publisher) — names the entity
+/** schema.org Organization for CareerSpark itself (the publisher) — names the entity
  *  for search/AI engines. Distinct from `organizationJsonLd`, which describes a
  *  hiring company on its own page. */
 export function siteOrganizationJsonLd(origin: string): Record<string, unknown> {
@@ -375,7 +375,7 @@ export function companyListItems(
 
 /** schema.org Dataset descriptor for a page that presents aggregate figures
  *  (insights salary bands and demand rankings; the live /open snapshot) — tells
- *  search/AI engines the data is free to access and published by freehire.
+ *  search/AI engines the data is free to access and published by CareerSpark.
  *
  *  `distributions` advertises the machine-readable endpoints the page's figures are
  *  read from, and is omitted when there are none: the insights pages are
@@ -443,7 +443,7 @@ export function definedTermJsonLd(
     inDefinedTermSet: {
       '@type': 'DefinedTermSet',
       '@id': `${origin}/skills`,
-      name: 'freehire IT skills glossary',
+      name: 'CareerSpark IT skills glossary',
     },
   };
 }

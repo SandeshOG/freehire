@@ -10,7 +10,7 @@ tags:
 draft: false
 ---
 
-Every time you open a search page on freehire, the API takes 20 job postings and turns
+Every time you open a search page on CareerSpark, the API takes 20 job postings and turns
 each one into JSON before sending it to your browser. For years that was Go's standard
 library, `encoding/json`. It is correct and boring. It is also not fast.
 

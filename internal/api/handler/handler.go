@@ -80,6 +80,8 @@ func Register(app *fiber.App, cfg Config) {
 	postingURLs := sources.NewPostingURLResolver(ingestClient)
 	jobsH := newJobsHandlers(queries, moderationSvc, postingURLs, cfg.Cache)
 	jobsH.recruiterContacts = cfg.RecruiterContacts != nil
+	jobsH.indiaOnly = cfg.IndiaOnly
+	jobsH.tracerSalt = cfg.TracerLinkSalt
 	statsH := newStatsHandlers(queries, cfg.Cache, cfg.Pool)
 	recentFeedH := newRecentFeedHandlers(cfg.RecentJobsFeed)
 	// A nil *Sampler in an interface is not a nil interface, so the 503 path needs the
@@ -171,7 +173,7 @@ func Register(app *fiber.App, cfg Config) {
 	// Discounts read their own environment too: an invite link works whether or not anything
 	// is for sale, and the reward ceiling is operational.
 	promoSvc := promo.New(promo.NewQueriesRepository(queries), promo.ConfigFromEnv())
-	billingH := newBillingHandlers(billingSvc, storeSvc, promoSvc)
+	billingH := newBillingHandlers(billingSvc, storeSvc, promoSvc, cfg.Razorpay)
 	promoH := newPromoHandlers(promoSvc)
 	// Both registration paths attribute a new account to the inviting link; set here because
 	// the constructor already takes ten arguments.
@@ -232,6 +234,7 @@ func Register(app *fiber.App, cfg Config) {
 	jobSearch, facets, companySearch := sb.jobs, sb.facets, sb.companies
 	sitemapH := newSitemapHandlers(sb.sitemapJobs, sb.sitemapCompanies, sb.sitemapFreshJobs)
 	searchH := newSearchHandlers(jobSearch, facets, queries, cfg.Cache, profileSvc)
+	searchH.indiaOnly = cfg.IndiaOnly
 	searchH.agentViews = cfg.AgentViews
 	ojcpH, mcpappH := newAgentSurfaces(cfg, queries, sb)
 	suggestH := newSuggestHandlers(cfg)
@@ -239,6 +242,7 @@ func Register(app *fiber.App, cfg Config) {
 	// profile-aware conversation agree.
 	intentH := newIntentHandlers(llmBinding{client: cmp.Or(cfg.SearchIntentLLM, cfg.LLM), keys: llmKeys})
 	companiesH := newCompaniesHandlers(queries, companySearch)
+	companiesH.indiaOnly = cfg.IndiaOnly
 	geoH := jobs.NewGeoHandlers()
 	// One reminder service, handed to tracking as its Reminders port and kept by the tracking
 	// handlers for the notification-settings endpoints. Save/unsave/apply schedule and cancel
@@ -399,6 +403,7 @@ func Register(app *fiber.App, cfg Config) {
 	contract := newContract(handlers)
 	emailPrefsH.register(api, mw, contract)
 	newGoHandlers(queries, cfg.TracerLinkSalt).register(api)
+	newSiteFeedbackHandlers().register(api)
 
 	a.mountRoutes(app, api, mw, contract, routeHandlers{
 		contractHandlers: handlers,

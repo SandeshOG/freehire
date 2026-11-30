@@ -41,7 +41,7 @@ export const accountNav = [
   { href: '/my/profile', label: 'Profile', workspace: 'seeker', group: 'main' },
   { href: '/my/activity', label: 'Activity', workspace: 'seeker', group: 'main' },
   { href: '/my/tracking', label: 'Tracking', workspace: 'seeker', group: 'main' },
-  // Mail inbox: connect Gmail and/or claim a freehire mailbox to track application
+  // Mail inbox: connect Gmail and/or claim a CareerSpark mailbox to track application
   // replies. Open to every signed-in user.
   { href: '/my/inbox', label: 'Inbox', workspace: 'seeker', group: 'main' },
   { href: '/my/interviews', label: 'Interviews', workspace: 'seeker', group: 'main' },
@@ -56,9 +56,6 @@ export const accountNav = [
   // Open to everyone now that the history is backfilled (cmd/backfill-skill-history)
   // rather than starting thin.
   { href: '/my/market-pulse', label: 'Market Pulse', workspace: 'seeker', group: 'main' },
-  // The agent: open to every signed-in user. It runs in our backend, and unlike the CV
-  // builder below, nothing meters its spend yet.
-  { href: '/my/assistant', label: 'Agent', workspace: 'seeker', group: 'main' },
   // The tailoring workspace's re-open list: CVs already tailored to a vacancy. Open to every
   // signed-in user (the plan meters the AI spend). The label matches the page heading.
   { href: '/my/cvs', label: 'Tailor CV', workspace: 'seeker', group: 'main' },

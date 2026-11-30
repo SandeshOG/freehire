@@ -16,8 +16,8 @@
   // Page 2 onward says so, or every page competes for one SERP entry under one title.
   const title = $derived(
     data.pageNumber > 1
-      ? `Tech jobs — page ${data.pageNumber} · freehire`
-      : 'Tech jobs — search 4.9M+ openings · freehire',
+      ? `Indian jobs — page ${data.pageNumber} · CareerSpark`
+      : 'Indian jobs · CareerSpark',
   );
   // Who publishes this. The site-level WebSite + SearchAction pair stays on the
   // homepage, which is the URL search engines treat as the site; the feed names only
@@ -28,7 +28,7 @@
 
 <Seo
   {title}
-  description="Search 4.9M+ tech jobs indexed straight from company career boards — deduplicated and tagged by stack, seniority and location. Free, open source, no walls."
+  description="Indian jobs from leading Indian job boards and India-filtered company boards — deduplicated and tagged by stack, seniority and location. CareerSpark Pro (₹79/month) unlocks full job details."
   canonical={seo.canonical}
   robots={seo.robots}
 />
@@ -39,10 +39,21 @@
 </svelte:head>
 
 <div class="mx-auto w-full max-w-6xl px-4 py-6">
-  <!-- Primary heading kept for search engines and assistive tech, but visually
-       hidden: the page's purpose is clear from the feed and onboarding banner, so
-       the on-screen title was redundant. sr-only takes no layout space. -->
-  <h1 class="sr-only">Tech jobs</h1>
+  <!-- CareerSpark hero: the list is India-only and details are Pro. The h1 stays
+       a real heading (search engines and assistive tech), now visible — the feed
+       below is the content, this is the frame. -->
+  <header class="mb-5">
+    <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Jobs in India</h1>
+    <p class="mt-1 text-sm text-muted-foreground sm:text-base">
+      Every Indian opening from leading Indian job boards and India-filtered
+      company boards — in one feed.
+    </p>
+    <p class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium">
+      <span aria-hidden="true">◆</span>
+      Full job details are Pro — ₹79/month, cancel anytime.
+      <a href="/my/plan" class="underline underline-offset-2 hover:text-foreground">See plans →</a>
+    </p>
+  </header>
   <h2 class="sr-only">Job listings</h2>
   <JobsView initial={data.initial} initialParams={data.filterParams} currentPage={data.pageNumber} />
 </div>

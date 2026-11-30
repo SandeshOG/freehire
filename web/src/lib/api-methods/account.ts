@@ -68,6 +68,13 @@ export function accountApi({ call, request, requestData }: Http) {
     return requestData<CheckoutSession>(`/api/v1/billing/checkout${q}`);
   }
 
+  /** CareerSpark: where this caller buys Pro (₹79/month) via Razorpay. Same shape
+   *  as billingCheckout — the hosted Razorpay payment page for this account.
+   *  404 when Razorpay is not configured; 401 when signed out. */
+  async function razorpayCheckout(): Promise<CheckoutSession> {
+    return requestData<CheckoutSession>('/api/v1/billing/razorpay/checkout');
+  }
+
   /** Check what a promo code is worth without spending it. Every refusal about the code
    *  itself is the same 404 — telling "no such code" apart
    *  from "out of seats" would make this an oracle for guessing them. */
@@ -366,6 +373,7 @@ export function accountApi({ call, request, requestData }: Http) {
   return {
     myPlan,
     billingCheckout,
+    razorpayCheckout,
     promoPreview,
     promoRedeem,
     myInvite,

@@ -35,6 +35,7 @@ import (
 	appleauth "github.com/strelov1/freehire/internal/identity/auth/apple"
 	"github.com/strelov1/freehire/internal/identity/auth/oauth"
 	"github.com/strelov1/freehire/internal/identity/billing"
+	"github.com/strelov1/freehire/internal/ingest/sources"
 	"github.com/strelov1/freehire/internal/job/recentfeed"
 	"github.com/strelov1/freehire/internal/platform/blobstore"
 	"github.com/strelov1/freehire/internal/platform/cache"
@@ -171,6 +172,13 @@ func runServer(cfg config.Settings) error {
 		searchClient = search.NewClient(cfg.MeiliURL, cfg.MeiliKey, facetOpts...)
 		suggestSvc = suggest.New(suggest.NewIndex(searchClient))
 		startSuggestRefresh(ctx, suggestSvc)
+	}
+	// CareerSpark: no Meilisearch. Without a Meili key the Postgres full-text
+	// searcher serves /jobs/search over the same pool; with one, Meili keeps
+	// serving (upstream behaviour, for a deployment that has it).
+	var searchFTS *search.FTS
+	if cfg.MeiliKey == "" {
+		searchFTS = search.NewFTS(pool)
 	}
 
 	// How many on-site applications one candidate may send a day. A value that is set but
@@ -411,7 +419,12 @@ func runServer(cfg config.Settings) error {
 
 		// Billing reads its own environment: the credentials are the provider's, nothing
 		// else in the fleet needs them, and an absent one means the subsystem is simply off.
-		Billing:     billing.ConfigFromEnv(),
+		Billing:  billing.ConfigFromEnv(),
+		Razorpay: billing.NewRazorpay(billing.RazorpayConfigFromEnv(), db.New(pool)),
+		// CareerSpark: India-only catalogue + ₹79/month paywall, on when
+		// CAREERSPARK_INDIA_ONLY=1. Off, the server is plain upstream Freehire.
+		IndiaOnly:   sources.IndiaOnlyEnabled(),
+		SearchFTS:   searchFTS,
 		ServedHosts: cfg.ServedHosts,
 
 		Plan: planConfig,

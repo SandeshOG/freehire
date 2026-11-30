@@ -480,7 +480,7 @@
             target="_blank"
             rel="noopener noreferrer"
             onclick={() => track('job_apply', { slug: current.public_slug, source: current.source })}
-            aria-label={`Apply to ${current.title} on freehire (opens in a new tab)`}
+            aria-label={`Apply to ${current.title} on CareerSpark (opens in a new tab)`}
             class={applyClass}
           >
             Apply <ExternalLink class="size-4" />

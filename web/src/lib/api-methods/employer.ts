@@ -139,7 +139,7 @@ export function employerApi({ call, request, requestData, baseUrl }: Http) {
 
   // ── The applicant inbox ───────────────────────────────────────────────────
 
-  /** One page of the applications sent on freehire to the caller's vacancies, newest
+  /** One page of the applications sent on CareerSpark to the caller's vacancies, newest
    *  first, narrowed to one vacancy and/or stage, as a Slice for the shared Paginator.
    *  `stageCounts` counts every stage under the vacancy filter. Active-account-only. */
   async function listEmployerApplications(filter: {

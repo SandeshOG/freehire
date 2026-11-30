@@ -247,7 +247,7 @@
 <div class="flex flex-col gap-4">
   <div class="flex flex-col gap-1">
     <h2 class="text-lg font-semibold tracking-tight">Connected accounts</h2>
-    <p class="text-sm text-muted-foreground">Connect the third-party accounts freehire can use on your behalf.</p>
+    <p class="text-sm text-muted-foreground">Connect the third-party accounts CareerSpark can use on your behalf.</p>
   </div>
 
   {#if googleNotice}
@@ -360,7 +360,7 @@
             {/if}
           </h3>
           <p class="mt-1 text-xs text-muted-foreground">
-            Let Freehire offer times and reply to recruiters from your Gmail. It can book Google Meet interviews and
+            Let CareerSpark offer times and reply to recruiters from your Gmail. It can book Google Meet interviews and
             invite recruiters from your Calendar. See what happened in one daily email. Pro and Ultra only.
           </p>
         </div>

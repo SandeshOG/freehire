@@ -15,7 +15,7 @@
     if (!open) onClose();
   });
 
-  const prompt = $derived(`Tailor my freehire CV (id ${cvId}) to this vacancy using the freehire CLI.`);
+  const prompt = $derived(`Tailor my CareerSpark CV (id ${cvId}) to this vacancy using the CareerSpark CLI.`);
 
   let copied = $state(false);
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -35,7 +35,7 @@
 
 <Dialog bind:open title="Edit this CV from the CLI" class="sm:max-w-lg">
   <p class="text-sm leading-relaxed text-muted-foreground">
-    Give this to your own coding agent — with the freehire CLI installed and signed in, it reads and writes this exact
+    Give this to your own coding agent — with the CareerSpark CLI installed and signed in, it reads and writes this exact
     CV the same way the in-app assistant does.
   </p>
   <div

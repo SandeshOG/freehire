@@ -9,7 +9,7 @@ tags:
 draft: false
 ---
 
-freehire used to have semantic search, and then we took it out. It is back now,
+CareerSpark used to have semantic search, and then we took it out. It is back now,
 for technical postings.
 
 Semantic search ranks a posting by what it means rather than by the words it
@@ -44,6 +44,6 @@ found by keywords alone.
 - On a job page, **Similar jobs** finds postings that describe the same work in
   different words.
 - AI agents can ask for it directly: set `semantic` to `true` on a search
-  through the MCP server, the `freehire` command-line tool or the agent API. The
+  through the MCP server, the `CareerSpark` command-line tool or the agent API. The
   response says whether the semantic ranking actually ran. See
   [For AI agents](/agents) to connect one.

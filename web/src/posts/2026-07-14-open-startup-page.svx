@@ -1,7 +1,7 @@
 ---
 title: All our numbers, live
 date: 2026-07-14
-summary: A public /open page with freehire's live metrics — catalogue, movement, members, engagement, and open-source stats.
+summary: A public /open page with CareerSpark's live metrics — catalogue, movement, members, engagement, and open-source stats.
 type: changelog
 tags:
   - product
@@ -9,7 +9,7 @@ tags:
 draft: false
 ---
 
-Every number about freehire is now public at [/open](/open) — live, and pulled
+Every number about CareerSpark is now public at [/open](/open) — live, and pulled
 straight from the same API anyone (or any AI agent) can query.
 
 On the page:

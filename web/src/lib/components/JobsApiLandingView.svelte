@@ -188,7 +188,7 @@
     },
   ];
 
-  const keylessCurl = 'curl "https://freehire.me/api/v1/jobs/search?q=python&countries=us&limit=10"';
+  const keylessCurl = 'curl "https://careersparksco.in/api/v1/jobs/search?q=python&countries=us&limit=10"';
 </script>
 
 <div class="jobs-api">
@@ -219,7 +219,7 @@
         </ul>
         <!-- Datacircle's own badge, re-laid out wide and short (static/brands/datacircle-ranked.svg):
              their live SVG is a fixed 240x162 card, too tall beside the hero copy.
-             shortcut: the rank is frozen in that file (their glyph paths, "freehire" dropped)
+             shortcut: the rank is frozen in that file (their glyph paths, "CareerSpark" dropped)
              and typed in the footer;
              rebuild it from the live SVG if the ranking moves. -->
         <!-- eslint-disable svelte/no-navigation-without-resolve -- external ranking page opened in a new tab; not an internal route -->

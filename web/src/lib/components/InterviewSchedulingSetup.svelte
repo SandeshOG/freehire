@@ -113,7 +113,7 @@
               a time and nothing else. Every other email stays with you.
             </li>
             <li>
-              Offers three times from the hours above, minus busy time in your Google Calendar and your other Freehire
+              Offers three times from the hours above, minus busy time in your Google Calendar and your other CareerSpark
               meetings, plus your booking link.
             </li>
             <li>
@@ -126,7 +126,7 @@
           </ul>
           <label class="flex items-start gap-2">
             <input type="checkbox" bind:checked={agreed} class="mt-0.5 size-4 accent-current" />
-            <span>I have checked my hours and want Freehire to answer interview invitations for me.</span>
+            <span>I have checked my hours and want CareerSpark to answer interview invitations for me.</span>
           </label>
           <div class="flex flex-wrap items-center gap-3">
             <Button variant="primary" size="sm" disabled={!agreed || weekUnsaved || savingBooking} onclick={connect}>

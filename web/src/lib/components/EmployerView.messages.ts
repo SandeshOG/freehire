@@ -5,12 +5,12 @@ import { defineMessages } from '#lib/i18n/t.js';
 // than printing the wire value.
 export const messages = defineMessages(
   {
-    headTitle: 'Employer — freehire',
+    headTitle: 'Employer — CareerSpark',
     signedOut: 'Sign in to manage your company.',
     loadError: "Couldn't load your employer account.",
 
     // Claim step: no account yet.
-    claimTitle: 'Manage your company on freehire',
+    claimTitle: 'Manage your company on CareerSpark',
     claimIntro:
       'Claim your company to edit its profile and publish your own vacancies directly — no crawler, no waiting for a moderator to hand-enter them.',
     companyNameLabel: 'Company name',
@@ -74,10 +74,10 @@ export const messages = defineMessages(
     analyticsViews: 'Daily unique views',
     analyticsClicks: 'Apply clicks on the vacancy page',
     analyticsClickRate: 'Clicks per view',
-    analyticsApplications: 'Applications via Freehire',
+    analyticsApplications: 'Applications via CareerSpark',
     analyticsLoading: 'Loading analytics…',
     analyticsError: 'Could not load analytics. Close and reopen the report to try again.',
-    analyticsNote: 'Apply clicks are counted from launch. The report includes applications delivered through Freehire.',
+    analyticsNote: 'Apply clicks are counted from launch. The report includes applications delivered through CareerSpark.',
     outboundTitle: 'Clicks to your site (last 30 days, UTC, bots excluded)',
     outboundClicks: 'Clicks',
     outboundVisitors: 'Unique visitors (one per day)',
@@ -125,9 +125,9 @@ export const messages = defineMessages(
     vacancyError: 'Could not save the vacancy. Please try again.',
     urlTakenError: 'This URL is already used by another employer’s vacancy.',
     applyModeLabel: 'How candidates apply',
-    applyModeFreehire: 'On freehire',
+    applyModeFreehire: 'On CareerSpark',
     applyModeFreehireHint:
-      'Candidates apply on the vacancy page. Each application lands in Applications, where you move it through your pipeline, and arrives by email — CV attached, reply goes straight to the candidate. The vacancy is only on freehire.',
+      'Candidates apply on the vacancy page. Each application lands in Applications, where you move it through your pipeline, and arrives by email — CV attached, reply goes straight to the candidate. The vacancy is only on CareerSpark.',
     applyModeExternal: 'On my own site',
     applyModeExternalHint: 'Candidates follow your link to apply.',
     questionsLabel: 'Questions for candidates',
@@ -141,16 +141,16 @@ export const messages = defineMessages(
     questionOptions: 'Choices (two or more)',
     addQuestion: 'Add a question',
     removeQuestion: 'Remove question',
-    onSiteLabel: 'applications on freehire',
+    onSiteLabel: 'applications on CareerSpark',
     questionsLoadError: 'Could not load the questions. Close the form and try again.',
   },
   {
     ru: {
-      headTitle: 'Работодатель — freehire',
+      headTitle: 'Работодатель — CareerSpark',
       signedOut: 'Войдите, чтобы управлять компанией.',
       loadError: 'Не удалось загрузить данные аккаунта работодателя.',
 
-      claimTitle: 'Управляйте своей компанией на freehire',
+      claimTitle: 'Управляйте своей компанией на CareerSpark',
       claimIntro:
         'Заявите права на компанию, чтобы редактировать её профиль и публиковать свои вакансии напрямую — без краулера и без ожидания модератора.',
       companyNameLabel: 'Название компании',
@@ -206,10 +206,10 @@ export const messages = defineMessages(
       analyticsViews: 'Уникальные просмотры по дням',
       analyticsClicks: 'Клики «Откликнуться» на странице вакансии',
       analyticsClickRate: 'Клики к просмотрам',
-      analyticsApplications: 'Отклики через Freehire',
+      analyticsApplications: 'Отклики через CareerSpark',
       analyticsLoading: 'Загружаем аналитику…',
       analyticsError: 'Не удалось загрузить аналитику. Закройте и откройте отчёт снова.',
-      analyticsNote: 'Клики считаются с запуска аналитики. В отчёт входят отклики, доставленные через Freehire.',
+      analyticsNote: 'Клики считаются с запуска аналитики. В отчёт входят отклики, доставленные через CareerSpark.',
       outboundTitle: 'Переходы на ваш сайт (последние 30 дней, UTC, без ботов)',
       outboundClicks: 'Переходы',
       outboundVisitors: 'Уникальные посетители (по одному в день)',
@@ -259,9 +259,9 @@ export const messages = defineMessages(
       vacancyError: 'Не удалось сохранить вакансию. Попробуйте ещё раз.',
       urlTakenError: 'Эта ссылка уже используется вакансией другого работодателя.',
       applyModeLabel: 'Как откликаются кандидаты',
-      applyModeFreehire: 'На freehire',
+      applyModeFreehire: 'На CareerSpark',
       applyModeFreehireHint:
-        'Кандидаты откликаются прямо на странице вакансии. Каждый отклик попадает в раздел «Отклики», где вы ведёте его по стадиям, и приходит вам на почту: CV во вложении, ответ уходит кандидату напрямую. Вакансия есть только на freehire.',
+        'Кандидаты откликаются прямо на странице вакансии. Каждый отклик попадает в раздел «Отклики», где вы ведёте его по стадиям, и приходит вам на почту: CV во вложении, ответ уходит кандидату напрямую. Вакансия есть только на CareerSpark.',
       applyModeExternal: 'На своём сайте',
       applyModeExternalHint: 'Кандидаты переходят по вашей ссылке.',
       questionsLabel: 'Вопросы кандидатам',
@@ -275,7 +275,7 @@ export const messages = defineMessages(
       questionOptions: 'Варианты (два или больше)',
       addQuestion: 'Добавить вопрос',
       removeQuestion: 'Удалить вопрос',
-      onSiteLabel: 'отклики на freehire',
+      onSiteLabel: 'отклики на CareerSpark',
       questionsLoadError: 'Не удалось загрузить вопросы. Закройте форму и попробуйте снова.',
     },
   },

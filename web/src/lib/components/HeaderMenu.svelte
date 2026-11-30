@@ -3,7 +3,7 @@
   import { afterNavigate } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { toPath } from '#lib/pathname.js';
-  import { Menu, X, Sun, Moon, SquarePlus, ShieldCheck, LogOut, LogIn } from '@lucide/svelte';
+  import { Menu, X, Sun, Moon, SquarePlus, ShieldCheck, LogOut, LogIn, MessageSquare } from '@lucide/svelte';
   import { isAuthenticated, currentUser, logout as doLogout } from '#lib/auth.svelte.js';
   import { promptLogin } from '#lib/signin.js';
   import { themeStore } from '#lib/theme.svelte.js';
@@ -204,7 +204,7 @@
       href={DISCORD_URL}
       target="_blank"
       rel="noreferrer"
-      aria-label="freehire on Discord"
+      aria-label="CareerSpark on Discord"
       class={cn('hidden sm:inline-flex', iconButton)}
     >
       <ProviderIcon provider="discord-outline" class="size-5" />
@@ -269,7 +269,7 @@
       <div class="flex h-14 shrink-0 items-center justify-between border-b border-border px-4 sm:hidden">
         <span class="flex items-center gap-2 text-sm font-semibold tracking-tight">
           <BrandMark />
-          freehire
+          CareerSpark
         </span>
         <button
           type="button"
@@ -380,6 +380,15 @@
           <OpenIcon class="size-4 shrink-0" />
           Open
         </a>
+        <a
+          href={resolve('/feedback')}
+          role="menuitem"
+          onclick={() => (open = false)}
+          class={linkClass('/feedback')}
+        >
+          <MessageSquare class="size-4 shrink-0" />
+          Feedback
+        </a>
 
         <!-- Desktop-only: theme toggle inline at the end of the dropdown. Auth is
              not rendered here — signed in, it lives in HeaderProfileMenu's Log
@@ -400,7 +409,7 @@
           target="_blank"
           rel="noreferrer"
           role="menuitem"
-          aria-label="freehire on Discord"
+          aria-label="CareerSpark on Discord"
           class={cn(rowBase, 'text-muted-foreground')}
         >
           <ProviderIcon provider="discord-outline" class="size-4 shrink-0" />

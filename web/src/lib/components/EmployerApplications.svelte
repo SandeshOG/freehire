@@ -27,7 +27,7 @@
   const selectClass =
     'h-9 rounded-lg border border-input bg-transparent px-3 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/30';
 
-  // Only vacancies that take applications on freehire can have any; the others link out.
+  // Only vacancies that take applications on CareerSpark can have any; the others link out.
   let vacancies = $state<Job[]>([]);
   $effect(() => {
     void api

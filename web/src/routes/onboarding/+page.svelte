@@ -424,7 +424,7 @@
 {/snippet}
 
 <svelte:head>
-  <title>Find jobs that fit your CV · freehire</title>
+  <title>Find jobs that fit your CV · CareerSpark</title>
 </svelte:head>
 
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-10 sm:py-14">

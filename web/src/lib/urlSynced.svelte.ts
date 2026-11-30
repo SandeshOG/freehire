@@ -61,7 +61,7 @@ export class UrlSyncedState<T> {
   constructor(
     initial: URLSearchParams,
     codec: UrlCodec<T>,
-    debounceMs = 300,
+    debounceMs = 500,
     onWrite?: (value: T, serialized: string) => void,
   ) {
     this.#codec = codec;

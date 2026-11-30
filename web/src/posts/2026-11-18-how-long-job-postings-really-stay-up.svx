@@ -39,7 +39,7 @@ mid-November, measured from the date the employer gave them to the day they disa
 Postings without an employer date are excluded, because our crawl date would make them look
 younger than they are. And only closes that say something about the posting count: it
 dropped off the employer's board, its source reported it removed, our checker found the page
-gone twice in a row, or the employer closed it on freehire. Postings we closed ourselves —
+gone twice in a row, or the employer closed it on CareerSpark. Postings we closed ourselves —
 an age rule for sources that never report a close, a board we stopped crawling — are out,
 because counting them would publish our crawler's schedule as the market's. And two hiring
 systems, Greenhouse and SAP SuccessFactors, are out because their date resets whenever a
@@ -140,7 +140,7 @@ down. Only the last one is an accident, and it is probably the most common.
 - **Check for a salary range and a team.** Neither proves a posting is real, but a posting
   that has neither and has been up for six months has little going for it.
 
-freehire does the first four for you. Postings show the date the employer gave them when
+CareerSpark does the first four for you. Postings show the date the employer gave them when
 there is one,
 duplicates are collapsed into one card, and [ghost-job warnings](/features/ghost-jobs) show
 the facts behind each flag — how long the posting has been up, how often it was reposted,

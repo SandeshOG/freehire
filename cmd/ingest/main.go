@@ -20,6 +20,7 @@ import (
 	"log"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/strelov1/freehire/internal/ai/enrich"
@@ -56,6 +57,21 @@ func run() int {
 	provider, shardSpec, boardFilter, regionFilter := args.provider, args.shardSpec, args.boardFilter, args.regionFilter
 	reconcileAfter := args.reconcileAfter
 	reconcileLinkedIn := args.reconcileLinkedIn
+
+	// CareerSpark India-only: with CAREERSPARK_INDIA_ONLY=1 a run for any other
+	// provider is refused before the DB is touched, and an ATS provider (which
+	// carries worldwide boards) is refused unless narrowed to region IN.
+	if sources.IndiaOnlyEnabled() {
+		if !sources.IsIndiaProvider(provider) {
+			log.Printf("config: provider %q is not in the CareerSpark India allowlist (%v); refusing run",
+				provider, sources.IndiaProviderNames())
+			return 1
+		}
+		if sources.IsIndiaATSProvider(provider) && !strings.EqualFold(regionFilter, "IN") {
+			log.Printf("config: ATS provider %q needs --region=IN under CAREERSPARK_INDIA_ONLY; refusing run", provider)
+			return 1
+		}
+	}
 
 	registry := sources.All(sources.NewClient())
 	// Route IP-blocklisted providers through SOURCES_PROXY_URL when set; a set-but-invalid

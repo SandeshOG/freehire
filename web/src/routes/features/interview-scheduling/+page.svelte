@@ -41,8 +41,8 @@
 </script>
 
 <Seo
-  title="Interview scheduling agent | freehire"
-  description="In a limited Freehire pilot, the interview scheduling agent proposes times in Gmail and books the agreed slot in Google Calendar with Google Meet."
+  title="Interview scheduling agent | CareerSpark"
+  description="In a limited CareerSpark pilot, the interview scheduling agent proposes times in Gmail and books the agreed slot in Google Calendar with Google Meet."
   canonical={page.url.origin + path}
 />
 
@@ -64,7 +64,7 @@
         Turn recruiter emails into booked interviews.
       </h1>
       <p class="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">
-        Freehire offers times from your calendar in the recruiter’s email thread and books the interview once the
+        CareerSpark offers times from your calendar in the recruiter’s email thread and books the interview once the
         recruiter picks a slot.
       </p>
       <div class="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -90,7 +90,7 @@
         <div class="flex items-start gap-3 border-t border-border py-4">
           <MessagesSquare class="mt-0.5 size-4 shrink-0 text-brand-strong" aria-hidden="true" />
           <div>
-            <p class="text-sm font-semibold">Freehire replies in Gmail</p>
+            <p class="text-sm font-semibold">CareerSpark replies in Gmail</p>
             <p class="mt-1 text-sm text-muted-foreground">Here are three times that work.</p>
             <ul class="mt-2.5 flex flex-wrap gap-1.5 text-xs">
               <li class="rounded-md bg-secondary px-2 py-1">Tue 11:30</li>

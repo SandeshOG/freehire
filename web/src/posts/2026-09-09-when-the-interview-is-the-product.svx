@@ -11,7 +11,7 @@ tags:
 draft: false
 ---
 
-Four days ago someone opened a thread on a company page here on freehire. The
+Four days ago someone opened a thread on a company page here on CareerSpark. The
 whole post is a question:
 
 > I keep getting messages with links to their openings, and $1,500 for a referral
@@ -312,7 +312,7 @@ word "train."
 
 ## Disclosure
 
-freehire lists micro1's postings — 203 of them in the catalogue as of today —
+CareerSpark lists micro1's postings — 203 of them in the catalogue as of today —
 along with those of most companies named here. We aggregate what employers
 publish; that is the job. It also means we are part of the pipe this article
 describes, which is exactly why we would rather write it than not.

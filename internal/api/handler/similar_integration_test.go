@@ -81,7 +81,7 @@ func TestSimilarJobsResolvesTransitiveDuplicateOwner(t *testing.T) {
 		t.Fatalf("owner=%d err=%v want %d", resolved, err, owner.ID)
 	}
 	idx := &similarSearch{keyword: search.SearchResult{Hits: []search.JobDocument{{ID: owner.ID}}}}
-	got, err := similarViews(ctx, idx, q, source, 6, visiblePublic)
+	got, err := similarViews(ctx, idx, q, source, 6, false, visiblePublic)
 	if err != nil || len(got) != 0 {
 		t.Fatalf("canonical posting recommended: %v %v", got, err)
 	}

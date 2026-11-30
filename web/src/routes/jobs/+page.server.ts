@@ -4,7 +4,7 @@ import { serverApi } from '#lib/server/api.js';
 import { pageExists, pageOffset, pageWithinWindow, parsePage } from '#lib/pagination.js';
 import type { PageServerLoad } from './$types';
 
-const LIMIT = 20;
+const LIMIT = 15;
 
 // /jobs IS the job feed. Server-render the first page of search results for the
 // current URL filters, so the job rows are in the initial HTML. The URL query
@@ -28,16 +28,15 @@ export const load: PageServerLoad = async ({ url, fetch, request }) => {
   // Before the search, not after: a page past the window is the most expensive one
   // the URL could name, and refusing it afterwards would mean paying for it first.
   if (!pageWithinWindow(pageNumber)) error(404, 'Page not found');
-  // Personal filters read the caller's history or experience bank. The cache hook
-  // keeps requests carrying a session private (see #lib/httpCache).
-  const personal =
-    params.get('former_employers') === 'true' ||
-    params.get('watchlist') === 'true' ||
-    params.get('hide_seen') === 'true' ||
-    (params.get('min_skill_match') !== null && params.get('sort') === 'match');
-  const cookie = personal ? request.headers.get('cookie') : null;
+  // CareerSpark: the feed itself varies by plan — the delayed/masked split is
+  // keyed on the caller — so the session rides along on every load, not only a
+  // personal one. Without it a Pro caller server-renders the anonymous feed
+  // (delayed rows, masked live rows) and the client keeps it. The cache hook
+  // keeps requests carrying a session private (see #lib/httpCache), and an
+  // anonymous caller sends no session, so their renders stay shared.
+  const cookie = request.headers.get('cookie');
   const initial = await serverApi(fetch, cookie)
-    .searchJobs(params, LIMIT, pageOffset(pageNumber))
+    .searchJobs(params, LIMIT, pageOffset(pageNumber, LIMIT))
     .catch((cause: unknown) => {
       // Search validates the URL's query. A refusal is a bad request, not a broken page.
       if (cause instanceof ApiError && cause.status === 400) error(400, cause.message);
@@ -47,6 +46,6 @@ export const load: PageServerLoad = async ({ url, fetch, request }) => {
   // empty, self-canonical 200 — a soft 404 dressed as a listing. Page 1 always
   // stands, so a filter combination nothing matches still renders the feed's own
   // empty state rather than the site's 404.
-  if (!pageExists(pageNumber, initial.total)) error(404, 'Page not found');
+  if (!pageExists(pageNumber, initial.total, LIMIT)) error(404, 'Page not found');
   return { initial, filterParams: params.toString(), pageNumber };
 };

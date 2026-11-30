@@ -7,7 +7,7 @@
   const description = 'Free tools to help you evaluate jobs and plan your next application.';
 </script>
 
-<Seo title="Job search tools · Freehire" {description} canonical={page.url.origin + resolve('/tools')} />
+<Seo title="Job search tools · CareerSpark" {description} canonical={page.url.origin + resolve('/tools')} />
 
 <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
   <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Job search tools</h1>

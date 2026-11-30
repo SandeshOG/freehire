@@ -38,7 +38,7 @@
       Search jobs right inside your AI assistant.
     </h1>
     <p class="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground">
-      {MCP_CATALOG_PITCH} Find your next role inside Claude, ChatGPT or your coding assistant. Connect your freehire account
+      {MCP_CATALOG_PITCH} Find your next role inside Claude, ChatGPT or your coding assistant. Connect your CareerSpark account
       with OAuth to search, save your shortlist, track applications and manage alerts.
     </p>
     <AgentSetupButton />
@@ -70,7 +70,7 @@
   <ul class="mt-6 max-w-2xl list-disc space-y-2 pl-5 leading-relaxed text-muted-foreground">
     <li>Public job postings, employer profiles and market figures — the same catalogue the site shows.</li>
     <li>
-      It connects only after you sign in to freehire and approve access, and you can revoke it from Connected devices.
+      It connects only after you sign in to CareerSpark and approve access, and you can revoke it from Connected devices.
     </li>
     <li>
       With your account it reads your profile and tracked jobs, and saves, marks applied or moves jobs on your board —

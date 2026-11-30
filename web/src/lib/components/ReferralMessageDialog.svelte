@@ -105,7 +105,7 @@
     return `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
-  /** Copy only after the seeker presses the button; FreeHire never sends the message. */
+  /** Copy only after the seeker presses the button; CareerSpark never sends the message. */
   async function copy() {
     try {
       await navigator.clipboard.writeText(message);

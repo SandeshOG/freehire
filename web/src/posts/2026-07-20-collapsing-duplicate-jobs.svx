@@ -10,7 +10,7 @@ tags:
 draft: false
 ---
 
-Open [freehire.me/companies/towa](https://freehire.me/companies/towa) a week ago and
+Open [careersparksco.in/companies/towa](https://careersparksco.in/companies/towa) a week ago and
 you'd have seen the same job five times in a row:
 
 ```
@@ -28,7 +28,7 @@ postings the same job, and when do they only look alike?**
 
 ## The collapse we already had
 
-freehire clusters reposts of one role behind a single canonical card. The key is a
+CareerSpark clusters reposts of one role behind a single canonical card. The key is a
 `role_fingerprint` — a hash of the company, the normalized title, and the description —
 deliberately **excluding** location, so the same role reposted in another city folds into
 one card with an "openings across cities" list underneath.

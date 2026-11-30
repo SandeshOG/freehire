@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 // got past the decision it is meant to inform.
 vi.mock('#lib/auth.svelte.js', () => ({ isAuthenticated: () => false }));
 vi.mock('#lib/signin.js', () => ({ promptSignIn: vi.fn() }));
-vi.mock('#lib/api.js', () => ({ api: { promoPreview: vi.fn(), promoRedeem: vi.fn(), billingCheckout: vi.fn() } }));
+vi.mock('#lib/api.js', () => ({ api: { promoPreview: vi.fn(), promoRedeem: vi.fn(), billingCheckout: vi.fn(), razorpayCheckout: vi.fn() } }));
 
 import type { PlansMatrix, PublicPrice } from '#lib/types.js';
 
@@ -91,5 +91,12 @@ describe('/pricing — the headline', () => {
         name: 'Free to find a job. Pro for the AI that applies with you.',
       }),
     ).toBeTruthy();
+  });
+
+  // CareerSpark: with no Stripe monthly price, Pro sells at the single
+  // Razorpay price instead of showing a bare dash.
+  it('shows the ₹79/month Razorpay price when no monthly Pro price is sold', async () => {
+    renderPricing({ ...plans, prices: [price('ultra', 'price_ultra')] });
+    expect(await screen.findByText('₹79')).toBeTruthy();
   });
 });

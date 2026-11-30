@@ -31,7 +31,7 @@ all apply to the whole result.
 a product owner somewhere in the description.
 [`title:"product owner"`](/jobs?q=title%3A%22product+owner%22) returned 6,028.
 
-The same syntax works everywhere freehire can be searched: the site, the
-[public API](/docs/api), the `freehire` command-line tool, the ChatGPT app and
+The same syntax works everywhere CareerSpark can be searched: the site, the
+[public API](/docs/api), the `CareerSpark` command-line tool, the ChatGPT app and
 any AI agent connecting through MCP or OJCP. An agent looking for several job
 titles can now ask once with `OR` instead of making one call per title.

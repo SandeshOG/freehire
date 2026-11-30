@@ -50,7 +50,7 @@
   }
 </script>
 
-<Seo title="Book a time · freehire" description="Pick a time for a call." robots="noindex, nofollow" />
+<Seo title="Book a time · CareerSpark" description="Pick a time for a call." robots="noindex, nofollow" />
 
 <div class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6">
   <header class="flex flex-col gap-2">

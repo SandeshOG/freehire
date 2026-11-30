@@ -1,5 +1,5 @@
 // The onboarding flow's last question, "What's in your way right now?": how its answers
-// combine, and what on freehire helps with each. Pure and Svelte-free, so each rule is
+// combine, and what on CareerSpark helps with each. Pure and Svelte-free, so each rule is
 // tested in plain Node. The vocabulary and its labels live in surveyOptions.ts.
 
 import { JOB_CHALLENGE_JUST_STARTING, JOB_CHALLENGE_OPTIONS } from './surveyOptions';

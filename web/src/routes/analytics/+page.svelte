@@ -10,7 +10,7 @@
 </script>
 
 <Seo
-  title="Job market and salary analytics · freehire"
+  title="Job market and salary analytics · CareerSpark"
   description="See how many tech vacancies match your criteria — counts by region, stack, seniority, work mode and more, and the median advertised salary for a role, grade and country."
   {canonical}
 />

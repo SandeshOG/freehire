@@ -22,7 +22,7 @@ Manage them from **My lists**: rename, write a description, remove jobs,
 delete the whole thing.
 
 Any list can be shared. Turn sharing on and you get a public, read-only link —
-`freehire.me/l/<slug>` — showing the list's name, its description, and the
+`careersparksco.in/l/<slug>` — showing the list's name, its description, and the
 jobs in it. No sign-in needed to view it, and nobody but you can edit it.
 
 This replaces the old board-sharing feature (publishing a saved *search*, at

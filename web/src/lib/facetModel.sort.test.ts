@@ -130,8 +130,30 @@ describe('sort options', () => {
   // nothing at all; the feed explains what the ordering needs instead (see
   // matchSortNeedsSkills).
   it('offers relevance only under a query, and match always', () => {
-    expect(sortOptionsFor('').map((o) => o.value)).toEqual(['newest', 'views', 'match']);
-    expect(sortOptionsFor('go').map((o) => o.value)).toEqual(['relevance', 'newest', 'views', 'match']);
+    expect(sortOptionsFor('').map((o) => o.value)).toEqual([
+      'newest',
+      'salaryAsc',
+      'salaryDesc',
+      'views',
+      'match',
+    ]);
+    expect(sortOptionsFor('go').map((o) => o.value)).toEqual([
+      'relevance',
+      'newest',
+      'salaryAsc',
+      'salaryDesc',
+      'views',
+      'match',
+    ]);
+  });
+
+  // The salary orderings ride the endpoint's salary_min/salary_max sorts
+  // (searchSortable), with the direction on `order`: asc for low-to-high.
+  it('serializes the salary orderings to the endpoint sort', () => {
+    expect(filtersToParams(withQuery('', 'salaryAsc')).get('sort')).toBe('salary_min');
+    expect(filtersToParams(withQuery('', 'salaryAsc')).get('order')).toBe('asc');
+    expect(filtersToParams(withQuery('', 'salaryDesc')).get('sort')).toBe('salary_max');
+    expect(filtersToParams(withQuery('', 'salaryDesc')).get('order')).toBeNull();
   });
 
   // `views` ranks by a stored figure, so unlike `relevance` it needs no query text.

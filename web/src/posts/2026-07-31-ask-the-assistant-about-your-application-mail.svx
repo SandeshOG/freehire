@@ -35,5 +35,5 @@ mail**, from here or anywhere else. That second one is not an oversight: a recru
 is text written by someone else, and the safest answer to a message that tries to instruct
 the assistant is that there is nowhere for it to send anything.
 
-Available to everyone signed in, wherever your mail comes from — Gmail, your freehire
+Available to everyone signed in, wherever your mail comes from — Gmail, your CareerSpark
 mailbox, or pushed in by your own mail client.

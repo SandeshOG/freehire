@@ -1,14 +1,14 @@
 ---
 title: Launching on Product Hunt on 26 August
 date: 2026-08-01
-summary: freehire goes up on Product Hunt on 26 August 2026 — the badge is in the footer, and the page is live to follow before launch day.
+summary: CareerSpark goes up on Product Hunt on 26 August 2026 — the badge is in the footer, and the page is live to follow before launch day.
 type: changelog
 tags:
   - product
   - transparency
 ---
 
-freehire has been shipping quietly for months: a job catalogue aggregated from
+CareerSpark has been shipping quietly for months: a job catalogue aggregated from
 hundreds of company boards, deduplicated, and filterable down to the region, the
 seniority, and the stack. On **26 August 2026** it goes up on
 [Product Hunt](https://www.producthunt.com/products/freehire?utm_source=blog&utm_medium=post&utm_campaign=launch-announcement).

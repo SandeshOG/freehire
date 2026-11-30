@@ -1,7 +1,7 @@
 ---
-title: Use freehire from your terminal — or any AI assistant
+title: Use CareerSpark from your terminal — or any AI assistant
 date: 2026-07-22
-summary: One API key now drives freehire two ways — a small CLI for your terminal and an MCP server for Claude Desktop, Claude Code, or any AI host — to search, measure your skills against the market, and track applications without a browser.
+summary: One API key now drives CareerSpark two ways — a small CLI for your terminal and an MCP server for Claude Desktop, Claude Code, or any AI host — to search, measure your skills against the market, and track applications without a browser.
 type: changelog
 tags:
   - cli
@@ -10,12 +10,12 @@ tags:
 draft: false
 ---
 
-The [freehire CLI](/cli) has grown up, and it now has a sibling.
+The [CareerSpark CLI](/cli) has grown up, and it now has a sibling.
 
 The **CLI** lets you search jobs, browse companies, and track what you've applied to —
 straight from the terminal. Two newer commands make it more than a job list:
 `freehire facets` shows every filter's live values so you search with real terms, and
-`freehire market-fit --skills go,react` measures how much of the open market your skills
+`CareerSpark market-fit --skills go,react` measures how much of the open market your skills
 already reach, and which missing skills would unlock the most vacancies. You can even
 tailor a CV toward a specific job and export an ATS-ready PDF.
 

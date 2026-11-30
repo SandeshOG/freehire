@@ -31,6 +31,9 @@ type companiesHandlers struct {
 	companySearch companySearcher
 	// subindustries holds the vocabulary CompanySubindustries serves.
 	subindustries subindustryCache
+	// indiaOnly is CareerSpark's fork flag: company job lists mask live
+	// postings for free callers, like the jobs list does.
+	indiaOnly bool
 }
 
 func newCompaniesHandlers(queries *db.Queries, companySearch companySearcher) *companiesHandlers {
@@ -394,6 +397,14 @@ func (h *companiesHandlers) GetCompany(c *fiber.Ctx) error {
 		return err
 	}
 	hideOrigins(c.Context(), views)
+	// CareerSpark: a company page serves live postings masked to free
+	// callers, like the jobs list — the company name is already on the
+	// page, but the posting's own title, pay and apply link stay Pro-only
+	// until day 15.
+	if h.indiaOnly {
+		callerID, signedIn := auth.UserIDFromContext(c.Context())
+		jobview.MaskLiveForFree(views, callerIsPro(c.Context(), h.queries, callerID, signedIn), time.Now())
+	}
 
 	// Referral availability is best-effort: a lookup error degrades to false (block hidden).
 	referralAvailable, _ := h.queries.CompanyHasApprovedReferrer(c.Context(), slug)
@@ -457,6 +468,13 @@ func (h *companiesHandlers) CompanyClosedJobs(c *fiber.Ctx) error {
 		return err
 	}
 	hideOrigins(c.Context(), views)
+	// CareerSpark: closed postings are still live by age until day 15, so
+	// the same mask as the open list applies — a recently posted, already
+	// closed job stays blurred for free callers.
+	if h.indiaOnly {
+		callerID, signedIn := auth.UserIDFromContext(c.Context())
+		jobview.MaskLiveForFree(views, callerIsPro(c.Context(), h.queries, callerID, signedIn), time.Now())
+	}
 	return c.JSON(fiber.Map{
 		"data": views,
 		"meta": fiber.Map{"limit": limit, "offset": offset, "has_more": hasMore},

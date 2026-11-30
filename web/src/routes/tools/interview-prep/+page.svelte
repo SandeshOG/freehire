@@ -13,7 +13,7 @@
 
   const title = 'Interview prep';
   const description =
-    'Pick a Freehire job to practice questions based on its posting and find examples you can use in your answers.';
+    'Pick a CareerSpark job to practice questions based on its posting and find examples you can use in your answers.';
   const slug = $derived(page.url.searchParams.get('job'));
   const userID = $derived(currentUser()?.id);
   type SheetResult =
@@ -75,7 +75,7 @@
   }
 </script>
 
-<Seo title={title + ' · Freehire'} {description} canonical={page.url.origin + resolve('/tools/interview-prep')} />
+<Seo title={title + ' · CareerSpark'} {description} canonical={page.url.origin + resolve('/tools/interview-prep')} />
 
 <div class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
   <a href={resolve('/tools')} class="text-sm text-muted-foreground hover:underline">Job search tools</a>

@@ -19,7 +19,7 @@ change.
 
 Uploading a new PDF used to leave a quiet trap: tailor for a **new** job could still
 copy an older base CV until you found **Reset Changes**. That first open now checks
-whether your base is behind the upload. When it is, freehire refreshes the base from
+whether your base is behind the upload. When it is, CareerSpark refreshes the base from
 your current résumé seed, then opens the tailored copy from that — so the workspace
 matches what you just uploaded without an extra step.
 

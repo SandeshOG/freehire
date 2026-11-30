@@ -7,3 +7,5 @@
 !internal/**
 !migrations/
 !migrations/**
+!prebuilt/
+!prebuilt/**

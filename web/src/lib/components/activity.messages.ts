@@ -4,7 +4,7 @@ import { defineMessages } from '#lib/i18n/t.js';
 export const messages = defineMessages(
   {
     // The layout's base title; each child page overrides it with its own.
-    headTitle: 'Activity — freehire',
+    headTitle: 'Activity — CareerSpark',
     title: 'Activity',
     tablistLabel: 'Activity view',
     tabs: {
@@ -14,11 +14,11 @@ export const messages = defineMessages(
       autoApply: 'Auto-apply',
     },
     headTitles: {
-      saved: 'Saved — Activity — freehire',
-      history: 'Viewed — Activity — freehire',
-      matches: 'Matches — Activity — freehire',
-      hidden: 'Hidden — Activity — freehire',
-      autoApply: 'Auto-apply — Activity — freehire',
+      saved: 'Saved — Activity — CareerSpark',
+      history: 'Viewed — Activity — CareerSpark',
+      matches: 'Matches — Activity — CareerSpark',
+      hidden: 'Hidden — Activity — CareerSpark',
+      autoApply: 'Auto-apply — Activity — CareerSpark',
     },
     autoApply: {
       description: 'All current automatic applications and submissions from the last 30 days.',
@@ -79,7 +79,7 @@ export const messages = defineMessages(
   },
   {
     ru: {
-      headTitle: 'Активность — freehire',
+      headTitle: 'Активность — CareerSpark',
       title: 'Активность',
       tablistLabel: 'Раздел активности',
       tabs: {
@@ -89,11 +89,11 @@ export const messages = defineMessages(
         autoApply: 'Автоподача',
       },
       headTitles: {
-        saved: 'Сохранённые — Активность — freehire',
-        history: 'Просмотренные — Активность — freehire',
-        matches: 'Совпадения — Активность — freehire',
-        hidden: 'Скрытые — Активность — freehire',
-        autoApply: 'Автоподача — Активность — freehire',
+        saved: 'Сохранённые — Активность — CareerSpark',
+        history: 'Просмотренные — Активность — CareerSpark',
+        matches: 'Совпадения — Активность — CareerSpark',
+        hidden: 'Скрытые — Активность — CareerSpark',
+        autoApply: 'Автоподача — Активность — CareerSpark',
       },
       autoApply: {
         description: 'Все текущие автоподачи и отправленные заявки за последние 30 дней.',

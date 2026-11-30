@@ -65,7 +65,7 @@
   <figcaption
     class="flex items-center justify-between border-b border-border px-4 py-2.5 text-xs text-muted-foreground"
   >
-    <span>freehire · Tailoring</span>
+    <span>CareerSpark · Tailoring</span>
     <span>example</span>
   </figcaption>
   <p class="sr-only">

@@ -146,14 +146,14 @@
          leftover space would push it visibly off-centre. `basis-0` also keeps them from
          shrinking (shrink scales the basis), so the narrow layout is untouched. -->
     <div class={['flex shrink-0 items-center', wideHeader && 'flex-1 basis-0']}>
-      <a href={resolve('/')} aria-label="freehire" class="flex items-center gap-2 text-sm font-semibold tracking-tight">
+      <a href={resolve('/')} aria-label="CareerSpark" class="flex items-center gap-2 text-sm font-semibold tracking-tight">
         <BrandMark />
         <!-- Dropped on a phone to leave the middle slot its width for the search box —
              except wherever showSiteNav puts no box there (the homepage's own hero is the
              box; the API reference's is Scalar's), which has the room. What the row spends
              that room on instead is the nav below, and the two budgets are the same 358px:
              they are set together. -->
-        <span class={showSiteNav ? 'inline' : 'hidden sm:inline'} aria-hidden="true">freehire</span>
+        <span class={showSiteNav ? 'inline' : 'hidden sm:inline'} aria-hidden="true">CareerSpark</span>
       </a>
     </div>
 
@@ -173,7 +173,7 @@
         <nav aria-label="Site" class="flex items-center gap-3 sm:gap-5 lg:gap-3 xl:gap-6">
           <!-- Divides the nav from the wordmark, the same rule the search box draws
                between its Location scope and the field. Without it the first link sat
-               one word-gap from "freehire" and read as part of it. -->
+               one word-gap from "CareerSpark" and read as part of it. -->
           <div aria-hidden="true" class="h-5 w-px shrink-0 bg-border"></div>
           <!-- Labels only, no glyphs: a row of icon+word pairs reads as one busy strip,
                and the word already names the destination. The burger keeps the glyphs. -->

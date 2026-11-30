@@ -12,13 +12,13 @@
   const actions = [
     { icon: Bookmark, title: 'Save', detail: 'Keep a vacancy so you can come back to it later.' },
     { icon: EyeOff, title: 'Hide or skip', detail: 'Remove this vacancy from your feed.' },
-    { icon: ExternalLink, title: 'Apply', detail: 'Open the application on freehire or the site hosting it.' },
+    { icon: ExternalLink, title: 'Apply', detail: 'Open the application on CareerSpark or the site hosting it.' },
     { icon: Building2, title: 'Hide company', detail: 'Remove all vacancies from that employer from your feed.' },
   ];
 </script>
 
 <Seo
-  title="Job Matches — a personal job feed | freehire"
+  title="Job Matches — a personal job feed | CareerSpark"
   description="Use your job preferences or a saved search to find relevant openings, see why each role might fit, and decide what to save, skip, or apply for."
   {canonical}
 />

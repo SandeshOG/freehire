@@ -80,7 +80,7 @@ export function submissionsApi({ call, request, requestData }: Http) {
     return requestData<FoundJob | null>(`/api/v1/jobs/find?url=${encodeURIComponent(url)}`);
   }
 
-  /** Hand a job link to freehire. One sequence serves every surface: the catalog is checked,
+  /** Hand a job link to CareerSpark. One sequence serves every surface: the catalog is checked,
    *  the vacancy imported when anything can read it, and the board behind it recorded for
    *  onboarding either way. The outcome says which of those happened (422 for a non-URL). */
   async function resolveJobLink(url: string): Promise<ResolvedLink> {

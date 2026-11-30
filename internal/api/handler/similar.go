@@ -32,13 +32,19 @@ func (h *searchHandlers) SimilarJobs(ctx context.Context, params apigen.SimilarJ
 		return nil, err
 	}
 	limit := min(max(queryIntOr(contractQuery(ctx), "limit", defaultSimilarLimit), 1), maxSimilarLimit)
-	views, err := similarViews(ctx, h.search, h.queries, row, limit, func(row db.Job) bool {
+	views, err := similarViews(ctx, h.search, h.queries, row, limit, h.freeOnlyFor(ctx), func(row db.Job) bool {
 		return !row.ClosedAt.Valid && !row.IsPrivate
 	})
 	if err != nil {
 		return nil, err
 	}
 	hideOrigins(ctx, views)
+	// CareerSpark: the search backend already narrows free callers to the
+	// delayed feed (FreeOnly, set in similarViews); this masks what it lets
+	// through, like the list and search reads do.
+	if h.indiaOnly {
+		jobview.MaskLiveForFree(views, !h.freeOnlyFor(ctx), time.Now())
+	}
 	data, err := marshalRaws(views)
 	if err != nil {
 		return nil, err
@@ -104,8 +110,10 @@ func facetGroups(key string, values []string) ([][]string, bool) {
 }
 
 // similarViews searches by the source's title under those filters, then re-reads the
-// hits to enforce current visibility.
-func similarViews(ctx context.Context, idx searcher, q similarReader, source db.Job, limit int, show func(db.Job) bool) ([]jobview.Job, error) {
+// hits to enforce current visibility. freeOnly narrows the search to the delayed
+// feed (CareerSpark free tier); the ChatGPT app passes false — its reads serve
+// full details by design, like the paid API plans' reads.
+func similarViews(ctx context.Context, idx searcher, q similarReader, source db.Job, limit int, freeOnly bool, show func(db.Job) bool) ([]jobview.Job, error) {
 	if idx == nil {
 		return nil, fiber.NewError(fiber.StatusServiceUnavailable, "search is not available")
 	}
@@ -118,6 +126,7 @@ func similarViews(ctx context.Context, idx searcher, q similarReader, source db.
 	if !ok {
 		return []jobview.Job{}, nil
 	}
+	params.FreeOnly = freeOnly
 	excludedID := source.ID
 	if source.DuplicateOf.Valid {
 		excludedID, err = q.GetJobDuplicateOwner(ctx, source.ID)

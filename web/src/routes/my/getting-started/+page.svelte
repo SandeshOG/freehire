@@ -23,14 +23,14 @@
 </script>
 
 <svelte:head>
-  <title>Getting started · freehire</title>
+  <title>Getting started · CareerSpark</title>
   <meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="flex flex-col gap-10">
   <div class="flex flex-col gap-1">
     <AccountPageHeading>Getting started</AccountPageHeading>
-    <p class="text-sm text-muted-foreground">What freehire can do for your search beyond the feed.</p>
+    <p class="text-sm text-muted-foreground">What CareerSpark can do for your search beyond the feed.</p>
   </div>
 
   {#if challenges.length > 0}

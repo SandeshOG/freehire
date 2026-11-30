@@ -59,9 +59,11 @@ func run() int {
 	// touching the database at all.
 	stripeCfg := billing.ConfigFromEnv()
 	storeCfg := billing.RevenueCatConfigFromEnv()
-	if !stripeCfg.Enabled() && !storeCfg.Enabled() {
+	// CareerSpark: Razorpay is the only provider that can be enabled here.
+	razorpayCfg := billing.RazorpayConfigFromEnv()
+	if !stripeCfg.Enabled() && !storeCfg.Enabled() && !razorpayCfg.Enabled() {
 		log.Print("billing-sync: no billing provider is configured, nothing to reconcile")
-		return worker.Skip("STRIPE_SECRET_KEY+STRIPE_WEBHOOK_SECRET+STRIPE_PRICE_IDS+REVENUECAT_API_KEY+REVENUECAT_WEBHOOK_SECRET")
+		return worker.Skip("STRIPE_SECRET_KEY+STRIPE_WEBHOOK_SECRET+STRIPE_PRICE_IDS+REVENUECAT_API_KEY+REVENUECAT_WEBHOOK_SECRET+RAZORPAY_KEY_ID+RAZORPAY_KEY_SECRET+RAZORPAY_WEBHOOK_SECRET")
 	}
 
 	ctx, _, pool, cleanup, err := worker.Bootstrap(context.Background())
@@ -87,6 +89,10 @@ func run() int {
 	}{
 		{"stripe", stripeSvc},
 		{"revenuecat", billing.NewRevenueCat(storeCfg, queries)},
+		// CareerSpark: the Razorpay pass repairs what the webhook lost — a
+		// subscription.activated that never arrived is the only path by which
+		// a paying user stays free.
+		{"razorpay", billing.NewRazorpay(razorpayCfg, queries)},
 	}
 
 	var failures int

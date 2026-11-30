@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"net/url"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -48,6 +49,12 @@ func (h *searchHandlers) OnboardingMatches(ctx context.Context, req *apigen.Onbo
 	}
 	h.attachGhost(ctx, res.Hits, views)
 	hideOrigins(ctx, views)
+	// CareerSpark: the match search already narrows free callers to the
+	// delayed feed (FreeOnly in executeJobSearch); this masks what the
+	// backend lets through, like SearchJobs does.
+	if h.indiaOnly {
+		jobview.MaskLiveForFree(views, !h.freeOnlyFor(ctx), time.Now())
+	}
 	raws, err := marshalRaws(views)
 	if err != nil {
 		return nil, err

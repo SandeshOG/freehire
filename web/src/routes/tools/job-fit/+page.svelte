@@ -90,7 +90,7 @@
   }
 </script>
 
-<Seo title={title + ' · Freehire'} {description} canonical={page.url.origin + resolve('/tools/job-fit')} />
+<Seo title={title + ' · CareerSpark'} {description} canonical={page.url.origin + resolve('/tools/job-fit')} />
 
 <div class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
   <a href={resolve('/tools')} class="text-sm text-muted-foreground hover:underline">Job search tools</a>

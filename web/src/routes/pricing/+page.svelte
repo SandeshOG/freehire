@@ -162,6 +162,23 @@
     }
   }
 
+  // CareerSpark: Pro via Razorpay, not Stripe. The Stripe matrix has no
+  // monthly price on this deployment, so this is the buy path the Pro card
+  // offers instead. Same shape as the 402 page's subscribe(): the hosted
+  // Razorpay page is a full navigation away from the app.
+  async function buyRazorpay() {
+    if (busy) return;
+    busy = true;
+    error = null;
+    try {
+      const { url } = await api.razorpayCheckout();
+      window.location.href = url;
+    } catch {
+      error = 'Checkout is not available right now. Please try again in a moment.';
+      busy = false;
+    }
+  }
+
   async function buy(price: PublicPrice | null = chosen) {
     if (!price || busy) return;
     busy = true;
@@ -208,7 +225,7 @@
 
 <Seo
   title="Pricing — freehire"
-  description="For job seekers: search, alerts, tracking, the inbox and agent access over MCP are free; Pro adds CV tailoring, the AI assistant, the extension that fills applications and background auto-apply for $5 a month. For builders: the Jobs API licenses the catalogue for your product at a flat monthly price."
+  description="For job seekers: search, alerts, tracking, the inbox and agent access over MCP are free; Pro adds CV tailoring, the AI assistant, the extension that fills applications and background auto-apply for ₹79 a month. For builders: the Jobs API licenses the catalogue for your product at a flat monthly price."
   canonical={`${origin}/pricing`}
 />
 
@@ -352,7 +369,12 @@
             </p>
           {/if}
         {:else}
-          <p class="text-3xl font-semibold tracking-tight text-muted-foreground">—</p>
+          <!-- CareerSpark's Razorpay price (the RazorpayConfig default);
+               shown when the Stripe matrix sells no monthly Pro. -->
+          <p class="text-3xl font-semibold tracking-tight">
+            ₹79
+            <span class="text-base font-normal text-muted-foreground">/ month</span>
+          </p>
         {/if}
         <p class="text-sm text-muted-foreground">Everything in Free, plus:</p>
       </div>
@@ -427,6 +449,33 @@
               Just trying it? {money(weekly)} a week, cancel anytime
             </button>
           {/if}
+        {/if}
+        {#if error}
+          <p class="text-sm text-destructive">{error}</p>
+        {/if}
+      {:else}
+        <!-- CareerSpark: no Stripe monthly price on this deployment, so Pro
+             sells at the single Razorpay price (₹79/month) through the
+             hosted Razorpay checkout. No promo box: Razorpay has no promo
+             flow, and a code must never be spent on a checkout that cannot
+             honour it. -->
+        {#if isAuthenticated()}
+          <button
+            type="button"
+            class={cn(buttonVariants({ variant: 'cta', size: 'lg' }), 'mt-auto')}
+            disabled={busy}
+            onclick={buyRazorpay}
+          >
+            {busy ? 'Opening checkout…' : 'Upgrade to Pro — ₹79/month'}
+          </button>
+        {:else}
+          <!-- Signing in first is not a hurdle we invented: the purchase is attached to an
+               account, and a payment made before there is one lands on nobody. -->
+          <button
+            type="button"
+            class={cn(buttonVariants({ variant: 'cta', size: 'lg' }), 'mt-auto')}
+            onclick={promptSignIn}>Sign in to upgrade</button
+          >
         {/if}
         {#if error}
           <p class="text-sm text-destructive">{error}</p>

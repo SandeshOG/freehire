@@ -3,7 +3,7 @@ import { defineMessages } from '#lib/i18n/t.js';
 export const messages = defineMessages(
   {
     title: 'API',
-    headTitle: 'API · freehire',
+    headTitle: 'API · CareerSpark',
     tabsLabel: 'API sections',
     tabs: { usage: 'Usage', keys: 'API keys', webhooks: 'Webhooks' },
     tiers: { api: 'API', api_data: 'Data API' },
@@ -28,7 +28,7 @@ export const messages = defineMessages(
   {
     ru: {
       title: 'API',
-      headTitle: 'API · freehire',
+      headTitle: 'API · CareerSpark',
       tabsLabel: 'Разделы API',
       tabs: { usage: 'Статистика', keys: 'API-ключи', webhooks: 'Вебхуки' },
       tiers: { api: 'API', api_data: 'Data API' },

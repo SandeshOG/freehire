@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"time"
 
 	"github.com/strelov1/freehire/internal/api/apigen"
 	"github.com/strelov1/freehire/internal/application/agentview"
@@ -26,7 +27,7 @@ type jobDescriptions interface {
 func (h *searchHandlers) AgentSearchJobs(ctx context.Context, _ apigen.AgentSearchJobsParams) (*apigen.AgentJobSearchPageHeaders, error) {
 	vals := contractQuery(ctx)
 	userID, _ := auth.UserIDFromContext(ctx)
-	out, err := h.runJobSearch(ctx, vals, userID, nil, "", nil, false)
+	out, err := h.runJobSearch(ctx, vals, userID, nil, "", nil, false, false)
 	if err != nil {
 		return nil, err
 	}
@@ -46,6 +47,13 @@ func (h *searchHandlers) AgentSearchJobs(ctx context.Context, _ apigen.AgentSear
 		views[i] = hit.Job
 	}
 	hideOrigins(ctx, views)
+	// CareerSpark: this shares runJobSearch's delayed feed (FreeOnly), but
+	// unlike SearchJobs it never masked what the backend let through — and
+	// it rehydrates full descriptions, so a live row would leak whole.
+	// Mask like the public search does.
+	if h.indiaOnly {
+		jobview.MaskLiveForFree(views, !h.freeOnlyFor(ctx), time.Now())
+	}
 
 	data, err := marshalRaws(views)
 	if err != nil {

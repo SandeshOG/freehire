@@ -29,7 +29,7 @@ some skills. If it has nothing to rank against, it stays out of the way.
 
 This is worth being explicit about, because "match" usually means an embedding somewhere.
 
-Skills on freehire are not free text. They resolve to a fixed dictionary of canonical
+Skills on CareerSpark are not free text. They resolve to a fixed dictionary of canonical
 tags, so a job's skills and yours are both just sets drawn from the same finite
 vocabulary. Comparing two sets is arithmetic. There is no model to call, nothing to
 infer, and it costs no AI credits — the ordering is computed by the search engine itself,
@@ -61,7 +61,7 @@ An earlier version ranked by how many of your skills a job engaged. That sounds 
 and is not: a posting listing seventy-nine skills, of which you happen to hold sixty-three,
 engages far more of you than a tight posting listing five you hold entirely. So the first
 version put the catalogue's most cluttered postings on top — the ones that list every
-technology anyone in the building has heard of. The median job on freehire names seven
+technology anyone in the building has heard of. The median job on CareerSpark names seven
 skills; that feed was showing jobs naming fifty to ninety.
 
 What you actually want to know is what share of the job you cover. That is what the sort

@@ -8,7 +8,7 @@ tags:
   - job-seekers
 ---
 
-Some postings are not being worked on. freehire watches a few things it can actually
+Some postings are not being worked on. CareerSpark watches a few things it can actually
 check — how long a posting has behaved as evergreen, whether the employer's own careers
 board carries it, what happened to people who applied — and marks the ones where enough
 of that lines up.

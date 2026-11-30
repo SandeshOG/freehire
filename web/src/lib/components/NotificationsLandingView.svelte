@@ -20,7 +20,7 @@
 {#snippet mailHeader()}
   <div class="flex items-center gap-2">
     <BrandMark class="size-5 text-foreground" />
-    <span class="text-sm font-bold">freehire</span>
+    <span class="text-sm font-bold">CareerSpark</span>
   </div>
 {/snippet}
 
@@ -41,7 +41,7 @@
         You don't refresh the feed. It comes to you.
       </h1>
       <p class="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground">
-        Save a search once and freehire watches it for you and sends a daily digest at a time you pick; Pro and Ultra
+        Save a search once and CareerSpark watches it for you and sends a daily digest at a time you pick; Pro and Ultra
         can get matches sooner. The same settings also carry your tracking nudges, so a new match and a stalled
         application both reach you the same way: email, Telegram, or push.
       </p>
@@ -109,7 +109,7 @@
       <div class="bg-background p-6 sm:p-7">
         <h3 class="text-lg font-semibold tracking-tight">A job that just appeared</h3>
         <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Save a search — stack, seniority, region, salary — and freehire matches new postings against it as they're
+          Save a search — stack, seniority, region, salary — and CareerSpark matches new postings against it as they're
           added. Get a daily digest at a time you pick; Pro and Ultra can choose instant or batched alerts.
         </p>
         <a
@@ -167,7 +167,7 @@
             <span class="mt-5 inline-block rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-foreground">
               Open your tracking board
             </span>
-            {@render mailFooter("You're getting this because you're tracking this application on freehire.")}
+            {@render mailFooter("You're getting this because you're tracking this application on CareerSpark.")}
           </div>
         </div>
       </figure>
@@ -233,7 +233,7 @@
     <div class="flex flex-col items-start gap-4 rounded-xl border border-border bg-secondary/40 p-6 sm:p-8">
       <h2 class="text-2xl font-semibold tracking-tight">Stop checking back to find out.</h2>
       <p class="max-w-xl leading-relaxed text-muted-foreground">
-        Save the next search worth watching and freehire tells you the moment — or the day — it matters.
+        Save the next search worth watching and CareerSpark tells you the moment — or the day — it matters.
       </p>
       <div class="flex flex-wrap gap-3">
         <Button href={resolve('/jobs')} variant="primary" size="lg">Browse jobs</Button>

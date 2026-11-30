@@ -1,7 +1,7 @@
 ---
 title: An inbox for your application replies
 date: 2026-07-15
-summary: Connect Gmail or claim a freehire mailbox and your employer replies land in one place — auto-sorted by stage, linked to the application, and now easy to triage.
+summary: Connect Gmail or claim a CareerSpark mailbox and your employer replies land in one place — auto-sorted by stage, linked to the application, and now easy to triage.
 type: changelog
 tags:
   - inbox

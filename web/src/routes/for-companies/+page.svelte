@@ -13,7 +13,7 @@
     jsonLdScript([
       faqPageJsonLd(FOR_COMPANIES_FAQ),
       breadcrumbJsonLd([
-        { name: 'freehire', url: `${origin}/` },
+        { name: 'CareerSpark', url: `${origin}/` },
         { name: 'For companies', url: canonical },
       ]),
     ]),
@@ -21,8 +21,8 @@
 </script>
 
 <Seo
-  title="List your job board — freehire for companies"
-  description="Get your company's whole ATS board indexed by freehire, the free, open-source tech job aggregator. Add a supported board with one line, or contribute an adapter — we crawl it regularly and close roles you take down."
+  title="List your job board — CareerSpark for companies"
+  description="Get your company's whole ATS board indexed by CareerSpark, the free, open-source tech job aggregator. Add a supported board with one line, or contribute an adapter — we crawl it regularly and close roles you take down."
   {canonical}
 />
 

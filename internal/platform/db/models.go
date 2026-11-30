@@ -415,6 +415,16 @@ type CandidateSurvey struct {
 	BiggestChallenges     []string           `json:"biggest_challenges"`
 }
 
+type CareersparkAnonApply struct {
+	ID              int64              `json:"id"`
+	Day             pgtype.Date        `json:"day"`
+	UserID          pgtype.Int8        `json:"user_id"`
+	FingerprintHash string             `json:"fingerprint_hash"`
+	IpHash          string             `json:"ip_hash"`
+	JobID           int64              `json:"job_id"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+}
+
 type CatalogSizeDaily struct {
 	Day           pgtype.Date        `json:"day"`
 	OpenJobs      int64              `json:"open_jobs"`
@@ -2229,7 +2239,6 @@ type User struct {
 	ProUntilStripe             pgtype.Timestamptz `json:"pro_until_stripe"`
 	ProUntilRevenuecat         pgtype.Timestamptz `json:"pro_until_revenuecat"`
 	ProUntilGranted            pgtype.Timestamptz `json:"pro_until_granted"`
-	ProUntil                   pgtype.Timestamptz `json:"pro_until"`
 	// How far the WEB Ultra subscription reaches. Written only by the Stripe sync, which tells the tiers apart by which configured price list a subscription's price appears in. Cleared by that sync when the subscription ends, and by nothing else.
 	UltraUntilStripe pgtype.Timestamptz `json:"ultra_until_stripe"`
 	// How far an APP STORE or GOOGLE PLAY Ultra subscription reaches. No such product exists yet and the RevenueCat sync writes NULL here on every pass — deliberately, because a provider that only wrote the columns it had something to say about could never take back what it once said, which is the cancellation path.
@@ -2253,6 +2262,10 @@ type User struct {
 	AutoApplyConfirmEach            bool               `json:"auto_apply_confirm_each"`
 	InterviewCalendarInvitesEnabled bool               `json:"interview_calendar_invites_enabled"`
 	InterviewSchedulingEnabledAt    pgtype.Timestamptz `json:"interview_scheduling_enabled_at"`
+	RazorpayCustomerID              pgtype.Text        `json:"razorpay_customer_id"`
+	RazorpaySubscriptionID          pgtype.Text        `json:"razorpay_subscription_id"`
+	ProUntilRazorpay                pgtype.Timestamptz `json:"pro_until_razorpay"`
+	ProUntil                        pgtype.Timestamptz `json:"pro_until"`
 }
 
 type UserAvailability struct {

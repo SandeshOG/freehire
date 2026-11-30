@@ -9,7 +9,7 @@ tags:
 draft: false
 ---
 
-Saved a job and forgot to apply? Freehire can now remind you.
+Saved a job and forgot to apply? CareerSpark can now remind you.
 
 Turn on reminders under [Activity](/my/activity), pick when (a day, a few days,
 a week) and where (Telegram or email), and every job you save gets a one-shot

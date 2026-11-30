@@ -83,7 +83,7 @@ shipping to production *is* part of the test.
 
 ## What it's for
 
-This is the data layer for a bigger idea: freehire as a source of truth about the tech
+This is the data layer for a bigger idea: CareerSpark as a source of truth about the tech
 job market, not just a place to find one job. The same aggregates are already on the
 open [API](/docs/api), so an agent can ask them too. Next up are the pages built to be
 found — "highest-paying roles", "fastest-growing skills" — each one a front door into

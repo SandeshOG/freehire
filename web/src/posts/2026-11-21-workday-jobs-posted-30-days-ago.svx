@@ -97,7 +97,7 @@ market. Tuesday is the busiest day across the market too ([the full breakdown](/
 
 - **Treat "30+ Days Ago" as "unknown, probably much older".** Of the postings with that
   label, two in three are more than two months old, and one in five more than six months.
-- **Find the real date before you spend an hour on the form.** freehire shows the date the
+- **Find the real date before you spend an hour on the form.** CareerSpark shows the date the
   employer gave the posting, so a Workday job posted 14 months ago says so.
 - **Apply early, but do not rule out an old posting.** Postings at large employers stay
   open for a long time, and some of the old ones are roles that hire continuously. An old

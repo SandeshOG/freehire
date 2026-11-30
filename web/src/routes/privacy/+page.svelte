@@ -3,7 +3,6 @@
   import Seo from '#lib/components/Seo.svelte';
 
   const repoUrl = 'https://github.com/strelov1/freehire';
-  const telegramUrl = 'https://t.me/freehiredev';
   // Confirmed monitored. This is the address a data-subject request and the Google OAuth
   // review team both arrive at, so it has to stay a mailbox somebody actually reads —
   // the same string is published on /terms, /support and /delete-account.
@@ -11,14 +10,14 @@
 
   const canonical = $derived(`${page.url.origin}/privacy`);
 
-  // Static effective date — freehire has no Date.now-driven content, and a hard
+  // Static effective date — CareerSpark has no Date.now-driven content, and a hard
   // date is what a privacy policy needs. Bump this whenever the policy changes.
   const lastUpdated = 'November 19, 2026';
 </script>
 
 <Seo
-  title="Privacy Policy — freehire"
-  description="How freehire, the open-source IT job aggregator, collects, uses, and stores your data: accounts, job tracking, CV analysis, cookies, and third-party services."
+  title="Privacy Policy — CareerSpark"
+  description="How CareerSpark, the open-source IT job aggregator, collects, uses, and stores your data: accounts, job tracking, CV analysis, cookies, and third-party services."
   {canonical}
 />
 
@@ -31,14 +30,14 @@
     </header>
 
     <p class="text-base leading-relaxed text-muted-foreground">
-      freehire (<a href="https://freehire.me" class="font-medium text-foreground underline-offset-4 hover:underline"
-        >freehire.me</a
-      >) is a free, open-source IT job aggregator. This policy explains what data we collect, why, and who we share it
+      CareerSpark (<a href="https://careersparksco.in" class="font-medium text-foreground underline-offset-4 hover:underline"
+        >careersparksco.in</a
+      >) is a free job search for India. This policy explains what data we collect, why, and who we share it
       with. We collect only what the product needs to work, and we never sell your data.
     </p>
 
     <p class="text-sm leading-relaxed text-muted-foreground">
-      freehire is operated by ILYA STRELOV TECNOLOGIA DA INFORMACAO LTDA (CNPJ 58.774.293/0001-44), Florianópolis,
+      CareerSpark is operated by ILYA STRELOV TECNOLOGIA DA INFORMACAO LTDA (CNPJ 58.774.293/0001-44), Florianópolis,
       Brazil, which is the controller of your personal data.
     </p>
 
@@ -108,9 +107,9 @@
     </section>
 
     <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold tracking-tight">Applying on freehire</h2>
+      <h2 class="text-xl font-semibold tracking-tight">Applying on CareerSpark</h2>
       <p class="text-sm leading-relaxed text-muted-foreground">
-        Some vacancies are published by their employer directly on freehire and take applications here. When you apply
+        Some vacancies are published by their employer directly on CareerSpark and take applications here. When you apply
         to one, we email that employer the CV you chose, your answers to their questions, your note and your email
         address, so they can reply to you. Nothing reaches an employer until you press Send, and only the employer of
         that vacancy receives it. We keep a record of the application so you cannot send it twice and so it shows in
@@ -144,7 +143,7 @@
 
     <section class="flex flex-col gap-3">
       <h2 class="text-xl font-semibold tracking-tight">Third-party services</h2>
-      <p class="text-sm leading-relaxed text-muted-foreground">We rely on a small set of processors to run freehire:</p>
+      <p class="text-sm leading-relaxed text-muted-foreground">We rely on a small set of processors to run CareerSpark:</p>
       <ul class="flex flex-col gap-2 text-sm leading-relaxed text-muted-foreground">
         <li>
           <span class="font-medium text-foreground">A language-model provider</span> — processes CV and job text to produce
@@ -168,7 +167,7 @@
           — only if you choose to sign in with them, to verify your identity and email.
         </li>
         <li>
-          <span class="font-medium text-foreground">ChatGPT Actions</span> — if you connect freehire to a custom GPT, ChatGPT
+          <span class="font-medium text-foreground">ChatGPT Actions</span> — if you connect CareerSpark to a custom GPT, ChatGPT
           sends your search and tracking requests (authenticated with your API key) to our API. Your use of ChatGPT is also
           governed by OpenAI's own privacy policy.
         </li>
@@ -178,30 +177,30 @@
     <section class="flex flex-col gap-3">
       <h2 class="text-xl font-semibold tracking-tight">Browser extension</h2>
       <p class="text-sm leading-relaxed text-muted-foreground">
-        The freehire Chrome extension puts a job-application agent in a side panel next to whatever page you are on. It
+        The CareerSpark Chrome extension puts a job-application agent in a side panel next to whatever page you are on. It
         does nothing until you sign in from the panel.
       </p>
       <ul class="flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
         <li>
-          <span class="font-medium text-foreground">Session token.</span> Signing in stores your freehire session token
+          <span class="font-medium text-foreground">Session token.</span> Signing in stores your CareerSpark session token
           in <code class="font-mono text-foreground">chrome.storage.local</code>, scoped to your browser profile,
           alongside the random analytics id described below. Nothing else is stored there.
         </li>
         <li>
           <span class="font-medium text-foreground">Page content.</span> While the panel is open and only in service of what
           you asked for, it can read the current page's URL, title, and visible text (capped at 5,000 characters), or the
-          fields of a job-application form you asked it to fill. This is sent to freehire.me and nowhere else, and kept in
+          fields of a job-application form you asked it to fill. This is sent to careersparksco.in and nowhere else, and kept in
           that conversation's transcript, which you can read and delete from your account. A read is always named in the panel,
           and browser-internal pages, other extensions' pages, and local files are never read.
         </li>
         <li>
           <span class="font-medium text-foreground">Profile data for Autofill.</span> Filling an application form sends the
-          relevant fields from your freehire profile (name, email, phone, CV fields) to the page; you review and submit yourself.
+          relevant fields from your CareerSpark profile (name, email, phone, CV fields) to the page; you review and submit yourself.
         </li>
         <li>
           <span class="font-medium text-foreground">Usage analytics.</span> The extension sends anonymous usage events to
           Google Analytics — that the panel was opened, that you signed in, sent a chat message, ran Autofill, or reached
-          a plan limit — under a random id minted for this browser profile, not your freehire account. No page address, page
+          a plan limit — under a random id minted for this browser profile, not your CareerSpark account. No page address, page
           content, message, or profile field is ever part of an event.
         </li>
       </ul>
@@ -242,7 +241,7 @@
           <span class="font-medium text-foreground">Automated processing.</span> To decide which application a message belongs
           to and what stage it signals, we first try a fixed keyword vocabulary that runs entirely on our own servers. Only
           when that cannot decide do we send the sender, the subject, and the first 4,000 characters of the body to TypeSafe,
-          and, if TypeSafe cannot answer, to our language-model provider (see “Third-party services”). No human at freehire
+          and, if TypeSafe cannot answer, to our language-model provider (see “Third-party services”). No human at CareerSpark
           reads your mail, except where you explicitly ask us to look at a specific message for support, or where we are legally
           required to.
         </li>
@@ -253,7 +252,7 @@
         </li>
       </ul>
       <p class="text-sm leading-relaxed text-muted-foreground">
-        freehire's use and transfer to any other app of information received from Google APIs will adhere to the
+        CareerSpark's use and transfer to any other app of information received from Google APIs will adhere to the
         <a
           href="https://developers.google.com/terms/api-services-user-data-policy"
           class="font-medium text-foreground underline-offset-4 hover:underline">Google API Services User Data Policy</a
@@ -271,7 +270,7 @@
         on for one CV does not affect any other.
       </p>
       <p class="text-sm leading-relaxed text-muted-foreground">
-        When it is on, the links in that CV's PDF point at freehire and forward to the real destination. Following one
+        When it is on, the links in that CV's PDF point at CareerSpark and forward to the real destination. Following one
         records the time, the browser and operating system family, the device type, and the host — not the full address
         — of the page the visitor came from. It also records a keyed hash of the visitor's IP address and browser
         identity, so that repeat visits can be told from separate people. We do not store the IP address itself, and the
@@ -336,9 +335,7 @@
         Questions or requests about your data? Reach us at
         <a href="mailto:{contactEmail}" class="font-medium text-foreground underline-offset-4 hover:underline"
           >{contactEmail}</a
-        >, on
-        <a href={telegramUrl} class="font-medium text-foreground underline-offset-4 hover:underline">Telegram</a>, or
-        via
+        > or via
         <a href={repoUrl} class="font-medium text-foreground underline-offset-4 hover:underline">GitHub</a>. As an
         open-source project, our data handling follows what the
         <a href={repoUrl} class="font-medium text-foreground underline-offset-4 hover:underline">source code</a>

@@ -10,6 +10,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	"github.com/strelov1/freehire/internal/api/apigen"
+	"github.com/strelov1/freehire/internal/identity/auth"
 	"github.com/strelov1/freehire/internal/identity/billing"
 	"github.com/strelov1/freehire/internal/identity/promo"
 )
@@ -21,10 +22,69 @@ type billingHandlers struct {
 	store   *billing.RevenueCat
 	// promo decides the buyer's discount. Held here, not in billing: a discount is a reason to buy, not part of the subscription.
 	promo *promo.Service
+	// razorpay is CareerSpark's provider (₹79/month Pro). Nil or unconfigured
+	// mounts nothing, like Stripe above.
+	razorpay *billing.Razorpay
 }
 
-func newBillingHandlers(svc *billing.Service, store *billing.RevenueCat, discounts *promo.Service) *billingHandlers {
-	return &billingHandlers{billing: svc, store: store, promo: discounts}
+func newBillingHandlers(svc *billing.Service, store *billing.RevenueCat, discounts *promo.Service, razorpay *billing.Razorpay) *billingHandlers {
+	return &billingHandlers{billing: svc, store: store, promo: discounts, razorpay: razorpay}
+}
+
+// registerRazorpay mounts CareerSpark's ₹79/month Pro routes, or nothing at
+// all when Razorpay is unconfigured. The webhook is the only unauthenticated
+// POST here, authenticated by Razorpay's HMAC (see billing.razorpayProvider).
+// Checkout and subscription are cookie-only plain handlers — the apigen
+// contract knows only Stripe's endpoints — and read the caller from the
+// session, never the request.
+func (h *billingHandlers) registerRazorpay(api fiber.Router, mw middleware) {
+	if h.razorpay == nil || !h.razorpay.Enabled() {
+		return
+	}
+	api.Post("/billing/razorpay/webhook", webhookFor(h.razorpay))
+	api.Get("/billing/razorpay/checkout", mw.cookie, h.razorpayCheckout)
+	api.Get("/billing/razorpay/subscription", mw.cookie, h.razorpaySubscription)
+}
+
+// razorpayCheckout returns the hosted Razorpay payment page for this caller.
+func (h *billingHandlers) razorpayCheckout(c *fiber.Ctx) error {
+	userID, ok := auth.UserIDFromContext(c.UserContext())
+	if !ok {
+		return fiber.NewError(fiber.StatusUnauthorized, "sign in to subscribe")
+	}
+	url, err := h.razorpay.CheckoutURL(c.UserContext(), userID)
+	if err != nil {
+		if errors.Is(err, billing.ErrDisabled) {
+			return fiber.NewError(fiber.StatusNotFound, "checkout is not available")
+		}
+		log.Printf("billing: razorpay checkout for user %d: %v", userID, err)
+		return fiber.NewError(fiber.StatusServiceUnavailable, "checkout is temporarily unavailable")
+	}
+	return c.JSON(fiber.Map{"data": fiber.Map{"url": url}})
+}
+
+// razorpaySubscription reports the provider's current subscription for this caller.
+func (h *billingHandlers) razorpaySubscription(c *fiber.Ctx) error {
+	userID, ok := auth.UserIDFromContext(c.UserContext())
+	if !ok {
+		return fiber.NewError(fiber.StatusUnauthorized, "sign in to view your subscription")
+	}
+	status, err := h.razorpay.Subscription(c.UserContext(), userID)
+	if err != nil {
+		if errors.Is(err, billing.ErrNoSubscription) {
+			return c.JSON(fiber.Map{"data": fiber.Map{"status": "none", "has_subscription": false}})
+		}
+		if errors.Is(err, billing.ErrDisabled) {
+			return fiber.NewError(fiber.StatusNotFound, "subscription is not available")
+		}
+		log.Printf("billing: razorpay subscription for user %d: %v", userID, err)
+		return fiber.NewError(fiber.StatusServiceUnavailable, "subscription is temporarily unavailable")
+	}
+	return c.JSON(fiber.Map{"data": fiber.Map{
+		"status":           status.Status,
+		"current_end":      status.CurrentEnd,
+		"has_subscription": status.HasSubscription,
+	}})
 }
 
 // webhookProvider is what a webhook route needs from a provider: verify, record, apply, or give up on a delivery.
@@ -43,6 +103,7 @@ type webhookProvider interface {
 func (h *billingHandlers) register(api fiber.Router, mw middleware, contract fiber.Handler) {
 	// The two providers mount independently: a deployment may sell only on the web or only in the apps.
 	h.registerStore(api, mw, contract)
+	h.registerRazorpay(api, mw)
 
 	if !h.billing.Enabled() {
 		return

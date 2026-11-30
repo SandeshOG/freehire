@@ -217,7 +217,7 @@ func (h *mcpappHandlers) SimilarJobs(ctx context.Context, slug string, limit int
 		return mcpapp.SimilarJobsResult{}, err
 	}
 
-	views, err := similarViews(ctx, h.search, h.store, row, limit, publishedToAgents)
+	views, err := similarViews(ctx, h.search, h.store, row, limit, false, publishedToAgents)
 	if err != nil {
 		return mcpapp.SimilarJobsResult{}, err
 	}

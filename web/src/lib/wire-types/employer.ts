@@ -29,11 +29,11 @@ export interface EmployerCompanyProfileInput {
   subindustry?: string;
 }
 
-/** How a candidate applies to an employer's vacancy: through its own link, or on freehire.
+/** How a candidate applies to an employer's vacancy: through its own link, or on CareerSpark.
  *  Chosen when the vacancy is created and fixed after. */
 export type EmployerApplyMode = 'external' | 'freehire';
 
-/** One question an employer asks with a vacancy that takes applications on freehire. */
+/** One question an employer asks with a vacancy that takes applications on CareerSpark. */
 export interface EmployerQuestion {
   label: string;
   type: 'text' | 'boolean' | 'select';
@@ -42,7 +42,7 @@ export interface EmployerQuestion {
   options?: string[];
 }
 
-/** The application form of a vacancy that takes applications on freehire
+/** The application form of a vacancy that takes applications on CareerSpark
  *  (GET /jobs/:slug/direct-apply). `prefill` and `applied` are the signed-in caller's own. */
 export type DirectApplyForm = components['schemas']['DirectApplyForm'];
 
@@ -54,7 +54,7 @@ export type DirectApplication = ({ resume: true } | { cv_id: string }) & {
   note?: string;
 };
 
-/** One application sent on freehire to one of the employer's vacancies, as the applicant
+/** One application sent on CareerSpark to one of the employer's vacancies, as the applicant
  *  inbox lists it (GET /employer/applications). */
 export type EmployerApplication = components['schemas']['EmployerApplication'];
 
@@ -85,9 +85,9 @@ export type EmployerTeamInvitationPreview = components['schemas']['EmployerTeamI
 export interface EmployerVacancyInput {
   /** Absent means `external`. */
   apply_mode?: EmployerApplyMode;
-  /** Only for `freehire`. */
+  /** Only for `CareerSpark`. */
   questions?: EmployerQuestion[];
-  /** Required for `external`, refused for `freehire`. */
+  /** Required for `external`, refused for `CareerSpark`. */
   url?: string;
   title: string;
   location?: string;
@@ -109,7 +109,7 @@ export interface EmployerVacancyInput {
 /** PATCH /employer/jobs/:slug body: a nil/absent field is left unchanged. The URL and
  *  company identity are not present — neither is editable after creation. */
 export interface EmployerVacancyPatch {
-  /** Replaces the questions of a vacancy that takes applications on freehire. */
+  /** Replaces the questions of a vacancy that takes applications on CareerSpark. */
   questions?: EmployerQuestion[];
   title?: string;
   location?: string;

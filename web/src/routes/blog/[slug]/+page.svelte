@@ -22,7 +22,7 @@
 </script>
 
 <Seo
-  title="{data.meta.title} · freehire"
+  title="{data.meta.title} · CareerSpark"
   description={data.meta.summary}
   {canonical}
   ogType="article"

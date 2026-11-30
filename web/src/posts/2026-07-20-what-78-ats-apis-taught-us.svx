@@ -10,7 +10,7 @@ tags:
 draft: false
 ---
 
-freehire's promise is boring on purpose: every posting, normalized into one
+CareerSpark's promise is boring on purpose: every posting, normalized into one
 shape, deduplicated, linking back to the company's own careers page. The boring
 part is the point. The unglamorous part is that "one shape" hides a long tail of
 applicant-tracking systems that agree on almost nothing about how you're supposed
@@ -26,7 +26,7 @@ A handful of platforms make aggregation genuinely boring — the good kind. Leve
 (`api.lever.co/v0/postings`), Ashby (`api.ashbyhq.com/posting-api/job-board`),
 Greenhouse, SmartRecruiters: a public, documented JSON endpoint per board, sane
 pagination, stable field names. You point an adapter at a company's board token
-and you're done. Most of the long tail of company entries in freehire — one line
+and you're done. Most of the long tail of company entries in CareerSpark — one line
 of YAML each — rides on these four, because adding a company is trivial when the
 platform already speaks clean JSON.
 
@@ -71,7 +71,7 @@ before it becomes pixels.
 
 ## The takeaway
 
-One schema is worth the tax. From the outside freehire looks like a single feed
+One schema is worth the tax. From the outside CareerSpark looks like a single feed
 with faceted filters; underneath, every one of those 78 platforms needed its own
 answer to the same three questions — how do I list, how do I paginate, how do I
 read one posting. The value isn't any single adapter. It's that once a posting

@@ -13,7 +13,7 @@
     jsonLdScript([
       faqPageJsonLd(RECRUITERS_FAQ),
       breadcrumbJsonLd([
-        { name: 'freehire', url: `${origin}/` },
+        { name: 'CareerSpark', url: `${origin}/` },
         { name: 'For recruiters', url: canonical },
       ]),
     ]),
@@ -21,8 +21,8 @@
 </script>
 
 <Seo
-  title="Post tech jobs for free — freehire for recruiters"
-  description="Publish tech vacancies for free. Review applications, track hiring stages, invite recruiters, email candidates, and see vacancy analytics in freehire."
+  title="Post tech jobs for free — CareerSpark for recruiters"
+  description="Publish tech vacancies for free. Review applications, track hiring stages, invite recruiters, email candidates, and see vacancy analytics in CareerSpark."
   {canonical}
 />
 

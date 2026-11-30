@@ -86,7 +86,7 @@
     <div>
       <p class="font-medium text-foreground">Read-only access. You stay in control.</p>
       <p class="mt-1">
-        Google grants read access to Gmail; freehire uses job-related searches to find relevant mail. It cannot send,
+        Google grants read access to Gmail; CareerSpark uses job-related searches to find relevant mail. It cannot send,
         edit or delete messages. Your connection token is stored encrypted.
       </p>
     </div>

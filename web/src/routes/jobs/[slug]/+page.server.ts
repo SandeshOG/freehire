@@ -100,6 +100,11 @@ export const load: PageServerLoad = async ({ params, fetch, url }) => {
 
   const jobPromise = api.getJob(params.slug).catch((e) => {
     if (e instanceof ApiError && e.status === 404) error(404, 'Job not found');
+    // CareerSpark: job details are Pro (₹79/month). The API answers 402 for a
+    // free or anonymous caller; surface it as the paywall, not a generic error.
+    if (e instanceof ApiError && e.status === 402) {
+      error(402, 'This job is for CareerSpark Pro members — ₹79/month unlocks full details.');
+    }
     rethrowUpstream(e);
   });
   const seeAlsoPromise = jobPromise.then((job) => buildSeeAlso(job, api));

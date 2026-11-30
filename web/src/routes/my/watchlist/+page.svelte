@@ -102,7 +102,7 @@
 </script>
 
 <svelte:head>
-  <title>Watchlist — freehire</title>
+  <title>Watchlist — CareerSpark</title>
 </svelte:head>
 
 <div class="flex max-w-3xl flex-col gap-6">

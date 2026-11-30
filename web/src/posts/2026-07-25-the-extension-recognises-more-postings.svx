@@ -9,7 +9,7 @@ tags:
 draft: false
 ---
 
-Open a job page with the freehire panel and it tells you how you match. To do that it has
+Open a job page with the CareerSpark panel and it tells you how you match. To do that it has
 to know *which* posting you are looking at. Until now it could only work that out for
 Greenhouse links: every other site fell back to reading the page and matching its text — a
 card with the site's name where the company should be, and a match score built from
@@ -23,8 +23,8 @@ was found at, so the panel compares the page you are on against that — trackin
 are now recognised as the postings they are, and you get the real card: the company, the
 skills you have, the ones you are missing.
 
-**And when we really do not have it, you can give it to us.** A page freehire does not
-carry now offers **Add to freehire**. We read the posting and add it to the catalogue on
+**And when we really do not have it, you can give it to us.** A page CareerSpark does not
+carry now offers **Add to CareerSpark**. We read the posting and add it to the catalogue on
 the spot — the card appears without you reloading anything. If the page is one we cannot
 read, the link goes to us to look at, so the gap gets closed rather than forgotten.
 

@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { ArrowRight } from '@lucide/svelte';
   import HeaderSearch from './HeaderSearch.svelte';
+  import Bolt3D from './Bolt3D.svelte';
   import RecentJobsFeed from './RecentJobsFeed.svelte';
   import { ROLE_PLACEHOLDER } from '#lib/placeholderRoles.js';
   import { api } from '#lib/api.js';
@@ -22,7 +23,7 @@
 
   // The homepage. One search box on an otherwise empty screen, and under it — for the
   // visitor who came to look rather than to search — how big the catalogue is and the
-  // two places freehire runs that are not this page.
+  // two places CareerSpark runs that are not this page.
   //
   // The box is the header's own search component at hero size. On a page with no list
   // registered, that component already drives a target that turns every pick into a
@@ -224,9 +225,9 @@
   class="dot-grid dot-grid-centred -mx-4 flex min-h-[calc(100svh-19rem)] flex-col items-center justify-center px-4 pb-10 pt-10"
 >
   <div class="flex w-full max-w-2xl flex-col items-center gap-6">
-    <!-- No mark or wordmark here: the header carries both, three centimetres above and
-         on the same screen. Repeating them made the page introduce itself twice before
-         it said anything. -->
+    <!-- CareerSpark's bolt: the hero's one visual, above the heading. Lazy-loaded
+         Three.js (see Bolt3D), so it never blocks the search box. -->
+    <Bolt3D class="h-36 w-48 sm:h-44 sm:w-56" />
     <div class="flex flex-col items-center gap-5 text-center">
       <h1 class="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
         Every tech job, straight from the source.
@@ -316,7 +317,7 @@
   </section>
 {/if}
 
-<!-- The two places freehire runs that are not a web page. Side by side because they
+<!-- The two places CareerSpark runs that are not a web page. Side by side because they
      are the same offer twice — the catalogue where you already work — and stacking
      them would make the second read as an afterthought. Each card carries its own
      evidence: the CLI its install line, the extension what the panel actually does. -->
@@ -331,7 +332,7 @@
     <div class="flex flex-col gap-5 rounded-xl border border-border p-6 sm:p-8">
       <h3 class="text-2xl font-semibold tracking-tight">Search and track from your AI assistant.</h3>
       <p class="text-sm leading-relaxed text-muted-foreground">
-        Add freehire to your assistant and ask for jobs in plain words.
+        Add CareerSpark to your assistant and ask for jobs in plain words.
       </p>
       <div class="[zoom:0.8]"><ChatExample /></div>
       <McpSetup iconsOnly />
@@ -350,7 +351,7 @@
         <h3 class="text-2xl font-semibold tracking-tight">Apply where you already are.</h3>
         <p class="text-sm leading-relaxed text-muted-foreground">
           A job-application agent in Chrome's side panel, next to the posting you are reading — on any site, not just
-          the ones freehire tracks.
+          the ones CareerSpark tracks.
         </p>
       </div>
 

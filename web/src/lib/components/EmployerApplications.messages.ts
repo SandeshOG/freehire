@@ -3,10 +3,10 @@ import { defineMessages } from '#lib/i18n/t.js';
 export const messages = defineMessages(
   {
     intro:
-      'Applications sent on freehire to your vacancies. Every stage shows in the candidate’s own tracking (New as Applied); Interview, Offer and Rejected also email them, with your message if you write one.',
+      'Applications sent on CareerSpark to your vacancies. Every stage shows in the candidate’s own tracking (New as Applied); Interview, Offer and Rejected also email them, with your message if you write one.',
     loadError: "Couldn't load applications.",
     empty:
-      'No applications yet. They arrive here, and by email, when candidates apply on a vacancy that takes applications on freehire.',
+      'No applications yet. They arrive here, and by email, when candidates apply on a vacancy that takes applications on CareerSpark.',
     emptyFiltered: 'No applications match this filter.',
     allVacancies: 'All vacancies',
     vacancyFilter: 'Vacancy',
@@ -57,10 +57,10 @@ export const messages = defineMessages(
   {
     ru: {
       intro:
-        'Отклики, отправленные на freehire на ваши вакансии. Кандидат видит в своём трекинге каждую стадию («Новый» — как «Откликнулся»); при переводе в «Интервью», «Оффер» и «Отказ» ему также уходит письмо — с вашим сообщением, если вы его напишете.',
+        'Отклики, отправленные на CareerSpark на ваши вакансии. Кандидат видит в своём трекинге каждую стадию («Новый» — как «Откликнулся»); при переводе в «Интервью», «Оффер» и «Отказ» ему также уходит письмо — с вашим сообщением, если вы его напишете.',
       loadError: 'Не удалось загрузить отклики.',
       empty:
-        'Откликов пока нет. Они появляются здесь и приходят на почту, когда кандидаты откликаются на вакансию с откликом на freehire.',
+        'Откликов пока нет. Они появляются здесь и приходят на почту, когда кандидаты откликаются на вакансию с откликом на CareerSpark.',
       emptyFiltered: 'Нет откликов под этот фильтр.',
       allVacancies: 'Все вакансии',
       vacancyFilter: 'Вакансия',

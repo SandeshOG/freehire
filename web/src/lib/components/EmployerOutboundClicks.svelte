@@ -4,7 +4,7 @@
   import { t } from '#lib/i18n/t.js';
   import { messages } from './EmployerView.messages';
 
-  // Human clicks freehire sent to the employer's site for one vacancy: totals, a day table
+  // Human clicks CareerSpark sent to the employer's site for one vacancy: totals, a day table
   // (the sponsored dashboard's style), then the country and source splits.
   let { slug }: { slug: string } = $props();
 

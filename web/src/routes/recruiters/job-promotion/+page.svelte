@@ -27,8 +27,8 @@
 </script>
 
 <Seo
-  title="Job promotion pilot for tech vacancies — freehire"
-  description="Tell freehire which tech vacancy you want more candidates to see. Apply for the job promotion pilot with a work email and a job link."
+  title="Job promotion pilot for tech vacancies — CareerSpark"
+  description="Tell CareerSpark which tech vacancy you want more candidates to see. Apply for the job promotion pilot with a work email and a job link."
   canonical={page.url.origin + path}
 />
 
@@ -47,7 +47,7 @@
         Put a tech vacancy in front of more candidates.
       </h1>
       <p class="max-w-xl text-lg leading-relaxed text-muted-foreground">
-        We’re exploring ways to give individual roles more visibility on freehire. Share the vacancy you want to promote
+        We’re exploring ways to give individual roles more visibility on CareerSpark. Share the vacancy you want to promote
         and we’ll follow up by email about the pilot.
       </p>
     </div>
@@ -110,7 +110,7 @@
       <div class="py-4">
         <dt class="font-semibold">Which vacancies can I share?</dt>
         <dd class="mt-1 text-sm leading-relaxed text-muted-foreground">
-          Send a public link to an open tech role on freehire, your careers site, or your applicant tracking system.
+          Send a public link to an open tech role on CareerSpark, your careers site, or your applicant tracking system.
         </dd>
       </div>
       <div class="py-4">

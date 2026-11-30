@@ -1,7 +1,7 @@
 ---
 title: Tailor your CV to a job with the assistant
 date: 2026-07-19
-summary: The freehire assistant now reshapes your CV for a specific role — reframing your bullets and updating your stack to match what the job asks for, live in chat.
+summary: The CareerSpark assistant now reshapes your CV for a specific role — reframing your bullets and updating your stack to match what the job asks for, live in chat.
 type: changelog
 tags:
   - assistant

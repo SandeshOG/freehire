@@ -25,7 +25,18 @@ var jobSearchParams = slices.Concat(searchParams, []string{"q_fields", qPrefixPa
 const qPrefixParam = "q_prefix"
 
 // publicJobSearchParams is what /jobs/search itself reads beyond the filter vocabulary.
-var publicJobSearchParams = slices.Concat(jobSearchParams, []string{hideSeenParam, hideAppliedCompaniesParam, minSkillMatchParam})
+var publicJobSearchParams = slices.Concat(jobSearchParams, []string{hideSeenParam, hideAppliedCompaniesParam, minSkillMatchParam, feedParam})
+
+// feedParam selects the CareerSpark feed tab on the public reads: "pro" asks
+// for the live Pro feed, anything else (or absent) is the delayed Free feed.
+// Only the public feed honours it — the agent search, onboarding matches and
+// assistant shortlist never see live rows for a free caller.
+const feedParam = "feed"
+
+// wantsLiveFeed reports whether the caller asked for the live Pro feed.
+func wantsLiveFeed(vals url.Values) bool {
+	return vals.Get(feedParam) == "pro"
+}
 
 // agentSearchParams is jobSearchParams plus the agent endpoint's own two: the
 // response-format selector.

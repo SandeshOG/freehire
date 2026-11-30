@@ -13,7 +13,7 @@ never reach a person? Those are different situations and they call for different
 but silence looks identical either way.
 
 You can now turn on **link tracking** for one CV. When it is on, the links in that CV's PDF —
-your GitHub, your portfolio, your projects — go through freehire on their way to the real
+your GitHub, your portfolio, your projects — go through CareerSpark on their way to the real
 destination, and the CV's settings panel shows how often each was opened, by how many
 different people, and when the last one was. Applications on your tracking board pick up a
 "CV opened 2d ago" note beside their silence badge.

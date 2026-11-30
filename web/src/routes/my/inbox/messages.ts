@@ -2,13 +2,13 @@ import { defineMessages } from '#lib/i18n/t.js';
 
 export const messages = defineMessages(
   {
-    headTitle: 'Inbox — freehire',
+    headTitle: 'Inbox — CareerSpark',
     title: 'Inbox',
     description: 'The mail your applications generate, linked back to the application it belongs to.',
   },
   {
     ru: {
-      headTitle: 'Входящие — freehire',
+      headTitle: 'Входящие — CareerSpark',
       title: 'Входящие',
       description: 'Письма по вашим откликам — привязанные к тому отклику, которому они принадлежат.',
     },

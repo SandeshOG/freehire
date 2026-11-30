@@ -32,6 +32,10 @@ const SORT_PARAM: Partial<Record<JobSort, string>> = {
   newest: 'posted_at',
   views: 'view_count',
   match: 'match',
+  // The salary orderings ride the endpoint's salary_min/salary_max attributes;
+  // the direction rides `order` (see filtersToParams), not the field.
+  salaryAsc: 'salary_min',
+  salaryDesc: 'salary_max',
 };
 
 /** SORT_PARAM inverted, so the two directions cannot drift. */
@@ -128,6 +132,9 @@ export function filtersToParams(f: JobFilters): URLSearchParams {
   const sort = effectiveSort(f);
   const sortParam = SORT_PARAM[sort];
   if (sortParam && sort !== defaultSortFor(f.q)) p.set('sort', sortParam);
+  // `order` defaults to desc server-side, so only the ascending salary sort
+  // writes it — every other ordering serializes exactly as before.
+  if (sort === 'salaryAsc') p.set('order', 'asc');
   if (f.hideSeen) p.set('hide_seen', 'true');
   if (f.workModeRemoteAnywhere) {
     p.set('work_mode_remote_anywhere', 'true');

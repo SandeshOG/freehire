@@ -38,9 +38,16 @@ type IngestScheduler struct {
 // LoadIngestScheduler reads the scheduler's environment.
 func LoadIngestScheduler() IngestScheduler {
 	c := IngestScheduler{
-		Apply:        os.Getenv("INGEST_SCHEDULER_APPLY") == "1",
-		Cap:          envInt("INGEST_SCHEDULER_CAP", 10),
-		HeavyCap:     envInt("INGEST_SCHEDULER_HEAVY_CAP", 0),
+		Apply: os.Getenv("INGEST_SCHEDULER_APPLY") == "1",
+		// CareerSpark on 1 GB Micros: Cap 2, HeavyCap 1 — NOT upstream's 10/5.
+		// 10 concurrent crawls at ~130 MB RSS each do not fit in RAM, and Cap 1
+		// would let the heavy reservation take the only slot and starve the light
+		// pool (the 2026-09-18 Cap=4 incident). With Cap 2 / HeavyCap 1 the light
+		// pool gets 1 slot, so the five single-shard India boards crawl one at a
+		// time and the second slot stays reserved for a heavy provider. This is
+		// the ONE place Cap/HeavyCap are set; the env vars below only override.
+		Cap:          envInt("INGEST_SCHEDULER_CAP", 2),
+		HeavyCap:     envInt("INGEST_SCHEDULER_HEAVY_CAP", 1),
 		Grace:        time.Duration(envInt("INGEST_SCHEDULER_GRACE_SECONDS", 120)) * time.Second,
 		IngestBinary: env("INGEST_SCHEDULER_BINARY", "/opt/freehire/src/hire-current/ingest"),
 		WorkingDir:   env("INGEST_SCHEDULER_WORKDIR", "/opt/freehire/src/hire-current"),

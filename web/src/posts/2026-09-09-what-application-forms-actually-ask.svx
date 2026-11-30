@@ -18,7 +18,7 @@ own, because we do not have one either. Nobody outside the ATS vendors does.
 
 What we do have is the forms.
 
-freehire captures the application form behind every posting it crawls, because our
+CareerSpark captures the application form behind every posting it crawls, because our
 auto-apply feature has to fill them in. As of 2026-09-09 that is **647,795 forms**
 across five platforms, stored the way the platform sent them — the employers' own
 wording, not our summary of it.
@@ -156,7 +156,7 @@ The first thing every one of these systems does is try to turn your CV into text
 cannot, nothing else you did matters.
 
 We put that check on a page you can use without an account: drop a CV into
-[freehire.me/roast](https://freehire.me/roast) and it will tell you what a parser reads,
+[careersparksco.in/roast](https://careersparksco.in/roast) and it will tell you what a parser reads,
 what it misses, and which skills the open postings in your field are asking for that
 your CV does not mention. It stores nothing and it does not send your CV to a model.
 

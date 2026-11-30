@@ -82,7 +82,7 @@
   const description = $derived(
     band
       ? `${scopeName}: median advertised salary ${formatSalary(band.p50, band.currency)} per ${band.period} across ${band.sample_size.toLocaleString('en-US')} open postings, with its distribution and monthly trend.`
-      : `Advertised salaries for ${scopeName} on freehire: median, distribution and monthly trend, comparable across roles and countries.`,
+      : `Advertised salaries for ${scopeName} on CareerSpark: median, distribution and monthly trend, comparable across roles and countries.`,
   );
   // A distribution through a handful of postings is their list, not a shape: the
   // same floor a month needs on the chart.
@@ -90,12 +90,12 @@
   const selectClass = 'rounded-md border border-input bg-background px-2 py-1.5 text-sm';
 </script>
 
-<Seo title="{scopeName} salaries · freehire" {description} {canonical} />
+<Seo title="{scopeName} salaries · CareerSpark" {description} {canonical} />
 
 <div class="mx-auto w-full max-w-5xl px-4 py-6">
   <h1 class="text-2xl font-semibold tracking-tight">Salaries</h1>
   <p class="mt-1 text-sm text-muted-foreground">
-    What open postings on freehire advertise, by role, grade and country. Compare roles and countries over time.
+    What open postings on CareerSpark advertise, by role, grade and country. Compare roles and countries over time.
   </p>
 
   <div class="mt-4 flex flex-wrap items-end gap-3" role="group" aria-label="Scope">
@@ -245,7 +245,7 @@
   </section>
 
   <p class="mt-4 text-xs text-muted-foreground">
-    Figures are advertised salaries of postings on freehire, not the whole job market. Currencies are never converted or
+    Figures are advertised salaries of postings on CareerSpark, not the whole job market. Currencies are never converted or
     combined. The median of open postings needs at least 5 with a salary; the distribution and each month on the chart
     need {HISTOGRAM_MIN}. Anything thinner is left out rather than guessed.
   </p>

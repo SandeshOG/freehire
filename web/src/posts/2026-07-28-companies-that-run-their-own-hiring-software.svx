@@ -1,7 +1,7 @@
 ---
 title: Vacancies from companies that run their own hiring software
 date: 2026-07-28
-summary: freehire now crawls self-hosted OpenCATS career portals — 251 vacancies from nine employers who put their hiring software on their own domain instead of renting it.
+summary: CareerSpark now crawls self-hosted OpenCATS career portals — 251 vacancies from nine employers who put their hiring software on their own domain instead of renting it.
 type: changelog
 tags:
   - catalogue

@@ -6,7 +6,7 @@ import { defineMessages, plurals } from '#lib/i18n/t.js';
 // raw; PlanView.test.ts holds the map to every feature the backend declares.
 export const messages = defineMessages(
   {
-    headTitle: 'Your plan — freehire',
+    headTitle: 'Your plan — CareerSpark',
     signedOut: 'Sign in to view your plan.',
     title: 'Your plan',
     description:
@@ -94,7 +94,7 @@ export const messages = defineMessages(
   },
   {
     ru: {
-      headTitle: 'Тариф — freehire',
+      headTitle: 'Тариф — CareerSpark',
       signedOut: 'Войдите, чтобы посмотреть свой тариф.',
       title: 'Ваш тариф',
       description:

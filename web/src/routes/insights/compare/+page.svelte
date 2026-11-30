@@ -57,7 +57,7 @@
   const line = (points: typeof left) => points.map((point, i) => `${x(i)},${y(point.new_jobs)}`).join(' ');
 </script>
 
-<Seo title="Compare Hiring Demand · freehire" {description} canonical={`${page.url.origin}/insights/compare`} />
+<Seo title="Compare Hiring Demand · CareerSpark" {description} canonical={`${page.url.origin}/insights/compare`} />
 
 <div class="mx-auto w-full max-w-4xl px-4 py-8">
   <nav aria-label="Breadcrumb" class="text-sm">
@@ -196,8 +196,8 @@
       </div>
 
       <p class="mt-3 max-w-prose text-sm text-muted-foreground">
-        Counts include unique public jobs from sources tracked by freehire, including jobs that have since closed. Each
-        job counts in its publication week, or in the week freehire first found it if the source gave no date. Weeks
+        Counts include unique public jobs from sources tracked by CareerSpark, including jobs that have since closed. Each
+        job counts in its publication week, or in the week CareerSpark first found it if the source gave no date. Weeks
         start on Monday in UTC. Changes in source coverage can affect the counts.
       </p>
     </section>

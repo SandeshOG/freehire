@@ -31,8 +31,8 @@
     { value: '100%', label: 'open source' },
   ]);
 
-  // "Straight from the source" — the value prop that separates freehire from an
-  // aggregator. Mirrors the README "Why freehire?" points.
+  // "Straight from the source" — the value prop that separates CareerSpark from an
+  // aggregator. Mirrors the README "Why CareerSpark?" points.
   const sourced = [
     {
       n: '01',
@@ -96,7 +96,7 @@
     {
       href: resolve('/features/advanced-search'),
       title: 'Advanced search',
-      body: 'Twenty filters — role, stack, region, company, terms and posting trust — and almost every one can also mean "not this." Save the search and freehire keeps running it for you.',
+      body: 'Twenty filters — role, stack, region, company, terms and posting trust — and almost every one can also mean "not this." Save the search and CareerSpark keeps running it for you.',
       cta: 'How the filters work',
     },
     {
@@ -138,7 +138,7 @@
     {
       href: resolve('/features/ghost-jobs'),
       title: 'Ghost jobs',
-      body: 'Some postings are not being filled at all. freehire marks the ones whose behaviour and applicant outcomes say so, and shows you every fact behind the warning.',
+      body: 'Some postings are not being filled at all. CareerSpark marks the ones whose behaviour and applicant outcomes say so, and shows you every fact behind the warning.',
       cta: 'How the signal works',
     },
   ];
@@ -178,7 +178,7 @@
         </h1>
 
         <p class="reveal mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground" style="--d:160ms">
-          Freehire pulls openings straight from company career boards, strips the duplicates, and tags each one with
+          CareerSpark pulls openings straight from company career boards, strips the duplicates, and tags each one with
           stack, seniority and location — so you search jobs, not job boards.
         </p>
 
@@ -242,7 +242,7 @@
     </dl>
   </section>
 
-  <!-- Straight from the source — what separates freehire from an aggregator. -->
+  <!-- Straight from the source — what separates CareerSpark from an aggregator. -->
   <section class="border-t border-border py-16 sm:py-20">
     <SectionLabel text="Straight from the source" as="h2" />
     <NumberedGrid items={sourced} class="mt-10 sm:grid-cols-3" />
@@ -307,7 +307,7 @@
     <div class="mt-6 max-w-2xl">
       <h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">See where every application lands.</h2>
       <p class="mt-5 leading-relaxed text-muted-foreground">
-        As jobs move through your board, freehire rolls them into a pipeline snapshot — how many applications are still
+        As jobs move through your board, CareerSpark rolls them into a pipeline snapshot — how many applications are still
         waiting on an answer, in progress, interviewing, or turned into an offer. One glance shows what's working and
         where things stall.
       </p>
@@ -355,7 +355,7 @@
       <h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">New jobs, straight to Telegram.</h2>
       <p class="mt-5 leading-relaxed text-muted-foreground">
         Save a search — your stack, seniority, region, salary — and subscribe to it. When a matching job is added,
-        freehire sends it to you on Telegram as a tidy digest. No inbox clutter, no checking back: connect once from
+        CareerSpark sends it to you on Telegram as a tidy digest. No inbox clutter, no checking back: connect once from
         <a
           href={resolve('/my/notifications/searches')}
           class="font-medium text-foreground underline-offset-4 hover:underline">Saved searches &amp; alerts</a

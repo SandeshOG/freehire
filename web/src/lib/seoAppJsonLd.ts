@@ -11,9 +11,9 @@ export function webApiJsonLd(origin: string): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebAPI',
-    name: 'freehire API',
+    name: 'CareerSpark API',
     description:
-      'A read-first, open HTTP API over the freehire job catalogue: query jobs by seniority, skills, region and salary, read companies, and track applications with an API key.',
+      'A read-first, open HTTP API over the CareerSpark job catalogue: query jobs by seniority, skills, region and salary, read companies, and track applications with an API key.',
     url: `${origin}/docs/api`,
     documentation: `${origin}/docs/api`,
     termsOfService: `${origin}/privacy`,
@@ -33,9 +33,9 @@ export function cliApplicationJsonLd(origin: string, repositories: string[]): Re
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'freehire CLI',
+    name: 'CareerSpark CLI',
     description:
-      'A small Go CLI and an MCP server over the freehire job API, so an AI agent or a script can search, open and track jobs without a browser. The hosted MCP connection signs in with OAuth.',
+      'A small Go CLI and an MCP server over the CareerSpark job API, so an AI agent or a script can search, open and track jobs without a browser. The hosted MCP connection signs in with OAuth.',
     url: `${origin}/cli`,
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'macOS, Linux',
@@ -55,7 +55,7 @@ export function extensionApplicationJsonLd(origin: string, installUrls: string[]
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'freehire browser extension',
+    name: 'CareerSpark browser extension',
     description:
       "A job-application agent in your browser's side panel: it reads the posting you are on, scores it against your CV, and fills the application form from your profile — you press Submit.",
     url: `${origin}/features/extension`,

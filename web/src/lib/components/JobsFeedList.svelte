@@ -2,6 +2,9 @@
   import States from './States.svelte';
   import type { Job } from '#lib/types.js';
   import JobRow from './JobRow.svelte';
+  import ProJobCard, { isMaskedJob } from './ProJobCard.svelte';
+  import { spendApplyCredit } from '#lib/applyCredits.js';
+  import { track } from '#lib/analytics.js';
   import type { JobRowProps } from './JobRow.props';
 
   // The feed's rows on one surface, or why a page whose search matched shows none.
@@ -22,6 +25,17 @@
     onHide: (slug: string) => void;
     hideCompany: boolean;
   } = $props();
+
+  // A card takes applications through GET /apply/:slug, which spends one of
+  // the caller's 3 free applies for today server-side (or bypasses the quota
+  // for Pro) and redirects to the employer — the real company link is never in
+  // the page. Same condition JobRow uses for its own Apply control.
+  const canApply = (job: Job) => (job.apply_url || job.url || job.direct_apply) && !job.closed_at;
+
+  function onDirectApply(job: Job) {
+    track('job_apply', { slug: job.public_slug, source: job.source });
+    spendApplyCredit();
+  }
 </script>
 
 {#if jobs.length === 0}
@@ -46,7 +60,28 @@
     aria-busy={holdingOver}
   >
     {#each jobs as job (job.public_slug)}
-      <JobRow {job} clientMatch={clientMatches.get(job.public_slug)} {onHide} {hideCompany} flat />
+      {#if isMaskedJob(job)}
+        <!-- Masked live row: blurred Pro card, never a JobRow (its title link
+             would promise a detail page the server refuses for free callers). -->
+        <div class="p-2">
+          <ProJobCard {job} />
+        </div>
+      {:else}
+        <JobRow {job} clientMatch={clientMatches.get(job.public_slug)} {onHide} {hideCompany} flat>
+          {#snippet footer()}
+            {#if canApply(job)}
+              <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- /apply/:slug is a backend route, not a SvelteKit route, so resolve() cannot name it -->
+              <a
+                href="/apply/{job.public_slug}"
+                onclick={() => onDirectApply(job)}
+                class="inline-flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90"
+              >
+                Direct Apply Link
+              </a>
+            {/if}
+          {/snippet}
+        </JobRow>
+      {/if}
     {/each}
   </div>
 {/if}

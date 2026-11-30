@@ -1,0 +1,125 @@
+# CareerSpark — India-only Freehire fork, two Oracle Always Free Micro servers.
+#
+#   db server  (careerspark-db,  130.210.18.187 / 10.0.0.250): Postgres + Redis
+#   app server (careerspark-app, 130.210.79.134 / 10.0.0.135): Go API + SvelteKit web
+#
+# Same file on both servers; pick the profile for the machine:
+#   db server:  docker compose -f docker-compose.careerspark.yml --profile db up -d
+#   app server: docker compose -f docker-compose.careerspark.yml --profile app up -d
+#
+# Differences from the upstream docker-compose.yml:
+#   - NO Meilisearch: search is Postgres full-text (internal/search/search/fts.go).
+#     MEILI_* are unset, so the API builds the FTS searcher instead.
+#   - NO s3mock: CV/resume storage points at Oracle Object Storage (S3_* in .env).
+#     Leave S3_* empty and uploads degrade to in-request extraction (no persistence).
+#   - NO LLM / embeddings / email sending: LLM_* and SES_* are unset on purpose.
+#     Those features degrade gracefully; nothing is deleted, just unconfigured.
+#   - India-only + paywall: CAREERSPARK_INDIA_ONLY=1, Razorpay keys in .env.
+#   - Hourly ingest is a HOST cron job, not a compose service: see
+#     scripts/run-ingest-hourly.sh (DEPLOY.md §4). cmd/ingest-scheduler runs
+#     in managed mode from root's crontab on the app server (not from compose);
+#     the script is the manual/fallback driver only — never install both.
+#   - Postgres keeps the pgvector image (migration 0092 creates the vector
+#     extension) even though embeddings are off — the extension must exist for
+#     the migrations to apply.
+services:
+  db:
+    profiles: ["db"]
+    image: pgvector/pgvector:0.8.1-pg18
+    # 1 GB RAM on the Micro: keep the connection ceiling small. The API and the
+    # workers share this pool; 60 is plenty for the launch shape.
+    command: ["postgres", "-c", "max_connections=60", "-c", "shared_buffers=128MB"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hire}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-hire}
+    ports:
+      # Published so the app server reaches it over the private subnet
+      # (10.0.0.135). Restrict with the VCN security list + UFW to 10.0.0.0/24
+      # — never open 5432 to the internet.
+      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
+      - "10.0.0.250:${DB_HOST_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # Migrations apply automatically on first volume init, in filename order.
+      # Includes 0322 (Razorpay columns) and 0323 (FTS index).
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hire} -d ${POSTGRES_DB:-hire}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    profiles: ["db"]
+    image: redis:8.2.1-alpine
+    command: ["redis-server", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+      - "10.0.0.250:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    profiles: ["app"]
+    build: .
+    # No depends_on: db/redis run on the OTHER server, outside this compose
+    # invocation. Start the db server first (see DEPLOY.md); the API fails
+    # fast if Postgres is unreachable, so a bad start is loud, not silent.
+    environment:
+      PORT: "8080"
+      # Private IPs inside careerspark-vcn (10.0.0.0/24). The db/redis services
+      # above do NOT run on this machine — these URLs point across the subnet.
+      DATABASE_URL: "postgres://${POSTGRES_USER:-hire}:${POSTGRES_PASSWORD}@10.0.0.250:5432/${POSTGRES_DB:-hire}?sslmode=disable"
+      REDIS_URL: "redis://10.0.0.250:6379/0"
+      # CareerSpark fork flags.
+      CAREERSPARK_INDIA_ONLY: "1"
+      # Razorpay (₹79/month Pro). Test keys first; live keys at launch.
+      RAZORPAY_KEY_ID: "${RAZORPAY_KEY_ID:-}"
+      RAZORPAY_KEY_SECRET: "${RAZORPAY_KEY_SECRET:-}"
+      RAZORPAY_WEBHOOK_SECRET: "${RAZORPAY_WEBHOOK_SECRET:-}"
+      RAZORPAY_PLAN_ID: "${RAZORPAY_PLAN_ID:-}"
+      # Object Storage (Oracle, S3-compatible) for CV/resume uploads. Empty =
+      # storage disabled; uploads still extract skills in-request.
+      S3_ENDPOINT: "${S3_ENDPOINT:-}"
+      S3_BUCKET: "${S3_BUCKET:-}"
+      S3_ACCESS_KEY: "${S3_ACCESS_KEY:-}"
+      S3_SECRET_KEY: "${S3_SECRET_KEY:-}"
+      AWS_REGION: "${AWS_REGION:-ap-mumbai-1}"
+      # Auth. JWT_SECRET is required and must be 32+ bytes — generate with:
+      #   openssl rand -hex 32
+      JWT_SECRET: "${JWT_SECRET:?set JWT_SECRET in .env}"
+      FRONTEND_ORIGIN: "${FRONTEND_ORIGIN:-http://130.210.79.134}"
+      # Google login only. Other providers stay unset (disabled, no button).
+      OAUTH_GOOGLE_CLIENT_ID: "${OAUTH_GOOGLE_CLIENT_ID:-}"
+      OAUTH_GOOGLE_CLIENT_SECRET: "${OAUTH_GOOGLE_CLIENT_SECRET:-}"
+      # Deliberately unset: no Meilisearch, no LLM, no email sending.
+      MEILI_MASTER_KEY: ""
+      LLM_API_KEY: ""
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  # SvelteKit SSR frontend. nginx (see DEPLOY.md) fronts :8090 (web) and the
+  # Go API, keeping them same-origin for the auth cookie.
+  web:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        ORIGIN: "${WEB_ORIGIN:-http://130.210.79.134}"
+    environment:
+      # 1 GB RAM on the Micro: cap the Node heap so SSR cannot grow unbounded
+      # and OOM the Go API next to it.
+      NODE_OPTIONS: "--max-old-space-size=256"
+      API_INTERNAL_URL: "http://app:8080"
+    ports:
+      - "127.0.0.1:8090:8080"
+    depends_on:
+      - app
+
+volumes:
+  pgdata:

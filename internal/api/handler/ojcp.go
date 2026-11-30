@@ -34,6 +34,11 @@ type ojcpHandlers struct {
 	agentViews agentview.Sink
 	search     searcher
 	store      ojcpStore
+	// indiaOnly is CareerSpark's fork flag: live postings are masked for a caller without
+	// Pro, exactly as the public search masks them. queries backs the plan lookup that
+	// decides it; nil (tests) reads every caller as free.
+	indiaOnly bool
+	queries   *db.Queries
 	// attachReality hangs the posting-reality signal on a view. A FIELD rather than a package
 	// function call because the real lookup needs the concrete *db.Queries (ghostEvidenceFor takes
 	// one) and tests must still drive the behaviour. Nil means the signal is off.
@@ -157,7 +162,7 @@ func (h *ojcpHandlers) SearchJobs(ctx context.Context, input ojcp.SearchInput) (
 
 	values, unsupported := input.QueryValues()
 	limit, offset := input.Page()
-	res, err := runAgentSearch(ctx, h.search, values, limit, offset)
+	res, err := runAgentSearch(ctx, h.search, values, limit, offset, h.indiaOnly, agentCallerIsPro(ctx, h.queries))
 	if err != nil {
 		return ojcp.SearchJobsResponse{}, err
 	}
@@ -192,17 +197,24 @@ func (h *ojcpHandlers) OJCPJobDetail(c *fiber.Ctx) error {
 
 // JobDetail answers `get_job_detail` with no transport around it.
 func (h *ojcpHandlers) JobDetail(ctx context.Context, ojcpID string) (ojcp.JobDetailResponse, error) {
+	isPro := agentCallerIsPro(ctx, h.queries)
 	row, view, err := loadAgentJob(ctx, func(ctx context.Context, slug string) (db.Job, error) {
 		return publishedJobBySlug(ctx, h.store, slug)
-	}, h.attachReality, ojcpID)
+	}, h.attachReality, ojcpID, h.indiaOnly, isPro)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ojcp.JobDetailResponse{}, ojcpmcp.NotFoundError{What: "posting"}
 		}
 		return ojcp.JobDetailResponse{}, err
 	}
+	form := applyFormFor(ctx, h.store, row.ID)
+	if h.indiaOnly && !isPro && view.Live(time.Now()) {
+		// The view came back masked (see loadAgentJob); the captured form would hand the
+		// employer back through its apply path, so a masked posting has none.
+		form = nil
+	}
 	return ojcp.JobDetailResponse{
-		Job: h.projector.JobPosting(view, applyFormFor(ctx, h.store, row.ID)),
+		Job: h.projector.JobPosting(view, form),
 	}.Finalize(), nil
 }
 

@@ -1,5 +1,7 @@
 package jobview
 
+import "time"
+
 // Card is the list-row projection of a job: what a card draws, and nothing else.
 //
 // It lives beside Job because both answer what of a posting is public, and two places
@@ -41,4 +43,28 @@ type Card struct {
 	// Omitted (nil) when there is nothing to say. Unlike Job, Card carries no Reality
 	// field; Reality is only an internal ingredient of ClassifyGhost here.
 	Ghost *Ghost `json:"ghost,omitempty"`
+}
+
+// Live reports whether the card's posting is still inside its Pro-only window:
+// posted within FreeDelay of now. A card with no usable timestamp is live —
+// fail closed rather than serve full details for an undated row. NewCard always
+// sets PostedAt (effectivePosted falls back to creation), so nil is unreachable
+// in production and only a defensive case.
+func (c *Card) Live(now time.Time) bool {
+	if c.PostedAt == nil {
+		return true
+	}
+	t, err := time.Parse(time.RFC3339, *c.PostedAt)
+	if err != nil {
+		return true
+	}
+	return now.Sub(t) < FreeDelay
+}
+
+// MaskProDetails blanks everything that identifies the employer or the offer —
+// title, company, and the description-derived blurb — leaving the role facets
+// a blurred card shows. It mirrors Job.MaskProDetails; a card carries no
+// description, salary or apply link to clear.
+func (c *Card) MaskProDetails() {
+	c.Title, c.Company, c.Blurb = "", "", ""
 }

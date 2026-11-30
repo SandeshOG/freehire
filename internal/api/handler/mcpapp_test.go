@@ -386,6 +386,107 @@ func TestTheAppMarketStatsRefusesWithoutAFacetBackend(t *testing.T) {
 	}
 }
 
+// CareerSpark: the ChatGPT app masks live postings for a free caller exactly as the public
+// search does — search, detail and similar neighbours alike — while a delayed posting stays
+// fully visible.
+func TestTheAppSearchMasksLiveForFree(t *testing.T) {
+	now := time.Now().UTC()
+	live := ojcpJobView(t, db.Job{
+		PublicSlug: "live-role", Title: "Live Role", Company: "Acme",
+		Description: "Build our payments platform.",
+		PostedAt:    pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true},
+		CreatedAt:   pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true},
+	})
+	old := ojcpJobView(t, db.Job{
+		PublicSlug: "old-role", Title: "Old Role", Company: "Acme",
+		Description: "Build our payments platform.",
+		PostedAt:    pgtype.Timestamptz{Time: now.Add(-20 * 24 * time.Hour), Valid: true},
+		CreatedAt:   pgtype.Timestamptz{Time: now.Add(-20 * 24 * time.Hour), Valid: true},
+	})
+	fake := &fakeSearcher{res: search.SearchResult{
+		Hits:  []search.JobDocument{{ID: 1, Job: live}, {ID: 2, Job: old}},
+		Total: 2,
+	}}
+	h := mcpappUnder(fake, nil, fakeOJCPStore{})
+	h.indiaOnly = true
+
+	got, err := h.SearchJobs(context.Background(), mcpapp.SearchInput{Query: "go"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Jobs) != 2 {
+		t.Fatalf("jobs = %v, want two", got.Jobs)
+	}
+	if masked := got.Jobs[0]; masked.Title != "" || masked.Company != "" || masked.Summary != "" {
+		t.Errorf("live posting not masked for a free caller: %+v", masked)
+	}
+	if delayed := got.Jobs[1]; delayed.Title != "Old Role" || delayed.Company != "Acme" {
+		t.Errorf("delayed posting changed for a free caller: %+v", delayed)
+	}
+}
+
+func TestGetJobMasksLiveForFree(t *testing.T) {
+	now := time.Now().UTC()
+	store := fakeOJCPStore{
+		job: db.Job{
+			ID: 7, PublicSlug: "live-role", Title: "Live Role", Company: "Acme", Source: "greenhouse",
+			URL:         "https://boards.greenhouse.io/acme/1",
+			Description: "Build our payments platform.",
+			PostedAt:    pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true},
+			CreatedAt:   pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true},
+		},
+		form: db.GetApplyFormByJobIDRow{Provider: "greenhouse", Payload: []byte(`{"provider":"greenhouse"}`)},
+	}
+	h := mcpappUnder(&fakeSearcher{}, nil, store)
+	h.indiaOnly = true
+
+	got, err := h.JobDetail(context.Background(), "live-role")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Title != "" || got.Company != "" || got.Description != "" {
+		t.Errorf("live posting not masked for a free caller: %+v", got)
+	}
+	if got.ApplyVia != "" {
+		t.Errorf("masked posting still names its apply provider: %q", got.ApplyVia)
+	}
+}
+
+func TestSimilarJobsMasksLiveForFree(t *testing.T) {
+	now := time.Now().UTC()
+	source := db.Job{
+		PublicSlug: "source-role", Title: "Source Role", Company: "Acme",
+		Category: "backend", Countries: []string{"IN"},
+		PostedAt:  pgtype.Timestamptz{Time: now.Add(-30 * 24 * time.Hour), Valid: true},
+		CreatedAt: pgtype.Timestamptz{Time: now.Add(-30 * 24 * time.Hour), Valid: true},
+	}
+	liveRow := db.Job{
+		ID: 1, PublicSlug: "live-role", Title: "Live Role", Company: "Acme",
+		Description: "Build our payments platform.",
+		PostedAt:    pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true},
+		CreatedAt:   pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true},
+	}
+	live := ojcpJobView(t, liveRow)
+	fake := &fakeSearcher{res: search.SearchResult{
+		Hits:  []search.JobDocument{{ID: 1, Job: live}},
+		Total: 1,
+	}}
+	// similarViews re-reads the hits from the store before projecting them.
+	h := mcpappUnder(fake, nil, fakeOJCPStore{job: source, jobsByID: []db.Job{liveRow}})
+	h.indiaOnly = true
+
+	got, err := h.SimilarJobs(context.Background(), "source-role", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Jobs) != 1 {
+		t.Fatalf("jobs = %v, want one neighbour", got.Jobs)
+	}
+	if neighbour := got.Jobs[0]; neighbour.Title != "" || neighbour.Company != "" {
+		t.Errorf("live neighbour not masked for a free caller: %+v", neighbour)
+	}
+}
+
 // filterGroups renders a search filter as its sorted groups, each group's clauses joined.
 func filterGroups(t *testing.T, filter any) []string {
 	t.Helper()

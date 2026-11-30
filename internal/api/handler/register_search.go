@@ -41,10 +41,16 @@ func newSearchBackends(cfg Config) searchBackends {
 // and store, so an agent's question and a browser's reach the same catalogue: OJCP renders
 // a foreign schema for agents that branch on error codes, and the ChatGPT app's MCP server
 // renders ours for a model reading prose.
+//
+// CareerSpark: both surfaces also get the fork flag and the queries the plan lookup needs,
+// so a live posting is masked for a caller without Pro exactly as the public search masks
+// it — an unauthenticated agent must not read what a free browser cannot.
 func newAgentSurfaces(cfg Config, queries *db.Queries, sb searchBackends) (*ojcpHandlers, *mcpappHandlers) {
 	ojcpH := newOJCPHandlers(sb.jobs, queries, cfg.FrontendOrigin, atsapply.SubmittableProviders())
 	ojcpH.signer = cfg.OJCPSigner
 	ojcpH.agentViews = cfg.AgentViews
+	ojcpH.indiaOnly = cfg.IndiaOnly
+	ojcpH.queries = queries
 	mcpappH := newMCPAppHandlers(
 		sb.jobs,
 		sb.companies,
@@ -54,6 +60,8 @@ func newAgentSurfaces(cfg Config, queries *db.Queries, sb searchBackends) (*ojcp
 	mcpappH.facets = sb.facets
 	mcpappH.cache = cfg.Cache
 	mcpappH.agentViews = cfg.AgentViews
+	mcpappH.indiaOnly = cfg.IndiaOnly
+	mcpappH.queries = queries
 	return ojcpH, mcpappH
 }
 

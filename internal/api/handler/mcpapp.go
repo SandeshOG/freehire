@@ -37,6 +37,11 @@ type mcpappHandlers struct {
 	search        searcher
 	companySearch companySearcher
 	store         mcpappStore
+	// indiaOnly is CareerSpark's fork flag: live postings are masked for a caller without
+	// Pro, exactly as the public search masks them. queries backs the plan lookup that
+	// decides it; nil (tests) reads every caller as free.
+	indiaOnly bool
+	queries   *db.Queries
 	// attachReality hangs the liveness signals (reality and ghost) on the posting get_job
 	// reads. A field because the real lookup needs the concrete *db.Queries and a test must
 	// still drive the seam. Nil leaves the signals off.
@@ -73,7 +78,7 @@ func (h *mcpappHandlers) SearchJobs(ctx context.Context, in mcpapp.SearchInput) 
 
 	values := in.QueryValues()
 	limit, offset := in.Page()
-	res, err := runAgentSearch(ctx, h.search, values, limit, offset)
+	res, err := runAgentSearch(ctx, h.search, values, limit, offset, h.indiaOnly, agentCallerIsPro(ctx, h.queries))
 	if err != nil {
 		return mcpapp.SearchJobsResult{}, err
 	}
@@ -99,16 +104,23 @@ func (h *mcpappHandlers) SearchJobs(ctx context.Context, in mcpapp.SearchInput) 
 // JobDetail answers `get_job`.
 func (h *mcpappHandlers) JobDetail(ctx context.Context, slug string) (mcpapp.JobResult, error) {
 	// A private posting answers NOT FOUND rather than forbidden (see agentJobBySlug).
+	isPro := agentCallerIsPro(ctx, h.queries)
 	row, view, err := loadAgentJob(ctx, func(ctx context.Context, slug string) (db.Job, error) {
 		return agentJobBySlug(ctx, h.store, slug)
-	}, h.attachReality, slug)
+	}, h.attachReality, slug, h.indiaOnly, isPro)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return mcpapp.JobResult{}, mcpapp.NotFoundError{What: "posting"}
 		}
 		return mcpapp.JobResult{}, err
 	}
-	return h.projector.JobDetail(view, applyFormFor(ctx, h.store, row.ID)), nil
+	form := applyFormFor(ctx, h.store, row.ID)
+	if h.indiaOnly && !isPro && view.Live(time.Now()) {
+		// The view came back masked (see loadAgentJob); the captured form would hand the
+		// employer back through its apply path, so a masked posting has none.
+		form = nil
+	}
+	return h.projector.JobDetail(view, form), nil
 }
 
 // SearchCompanies answers `search_companies`.
@@ -220,6 +232,11 @@ func (h *mcpappHandlers) SimilarJobs(ctx context.Context, slug string, limit int
 	views, err := similarViews(ctx, h.search, h.store, row, limit, false, publishedToAgents)
 	if err != nil {
 		return mcpapp.SimilarJobsResult{}, err
+	}
+	// CareerSpark: the neighbours are live postings too — mask them for a caller without
+	// Pro, the same projection the public similar read applies.
+	if h.indiaOnly {
+		jobview.MaskLiveForFree(views, agentCallerIsPro(ctx, h.queries), time.Now())
 	}
 	jobs := make([]mcpapp.JobSummary, 0, len(views))
 	for _, v := range views {

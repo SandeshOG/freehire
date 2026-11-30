@@ -47,6 +47,10 @@ func (h *trackingHandlers) ListTrackedJobs(ctx context.Context, params apigen.Li
 
 	// One clock for the whole page: silence is derived against now(), and rows must agree on it.
 	now := time.Now()
+	// CareerSpark: a free caller sees the same masked card here as in the feed.
+	if h.indiaOnly {
+		maskTrackedForFree(listing.Items, callerIsPro(ctx, h.queries, userID, true), now)
+	}
 	items := make([]apigen.TrackedJob, 0, len(listing.Items))
 	for _, it := range listing.Items {
 		// The card travels as the jobview wire shape.
@@ -100,6 +104,25 @@ func (h *trackingHandlers) ListTrackedJobs(ctx context.Context, params apigen.Li
 			},
 		},
 	}, nil
+}
+
+// maskTrackedForFree blanks the Pro details on the caller's saved live cards — title,
+// company and blurb on the card, plus the CompanySlug/RoleTitle mirrors carried beside
+// it so a card can render without reaching into Job. A Pro caller keeps everything;
+// a delayed posting was never live, so it keeps everything too. The role facets stay,
+// exactly as the blurred feed card shows them.
+func maskTrackedForFree(items []jobtracking.TrackedJob, isPro bool, now time.Time) {
+	if isPro {
+		return
+	}
+	for i := range items {
+		it := &items[i]
+		if it.Job == nil || !it.Job.Live(now) {
+			continue
+		}
+		it.Job.MaskProDetails()
+		it.CompanySlug, it.RoleTitle = "", ""
+	}
 }
 
 // attachGhostToTrackedCards attaches each tracked job's ghost signal to its already-built

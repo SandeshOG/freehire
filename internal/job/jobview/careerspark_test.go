@@ -119,3 +119,41 @@ func TestLive_NoTimestampIsLive(t *testing.T) {
 		t.Error("undated job is not live")
 	}
 }
+
+// The tracking board's card follows the same rule as the list: a live card loses its
+// title, company and blurb for a free caller, while the role facets and age stay.
+func TestCardLiveAndMask(t *testing.T) {
+	now := time.Now().UTC()
+	posted := now.Add(-time.Hour)
+	old := now.Add(-20 * 24 * time.Hour)
+	card := func(posted time.Time) jobview.Card {
+		return jobview.NewCard(jobview.CardInput{
+			PublicSlug: "go-dev-acme-1", Title: "Go Developer", Company: "Acme",
+			Location: "Bengaluru, India", Seniority: "senior",
+			Skills: []string{"go"}, Blurb: "Build our payments platform in Go.",
+			PostedAt: &posted, CreatedAt: &posted,
+		})
+	}
+
+	live := card(posted)
+	if !live.Live(now) {
+		t.Error("Live: card posted 1h ago is not live")
+	}
+	delayed := card(old)
+	if delayed.Live(now) {
+		t.Error("Live: card posted 20d ago is still live")
+	}
+
+	live.MaskProDetails()
+	if live.Title != "" || live.Company != "" || live.Blurb != "" {
+		t.Errorf("masked live card still identifies the offer: %+v", live)
+	}
+	if live.Seniority != "senior" || len(live.Skills) != 1 || live.PostedAt == nil {
+		t.Errorf("masked live card lost its facets or age: %+v", live)
+	}
+
+	var undated jobview.Card
+	if !undated.Live(now) {
+		t.Error("undated card is not live")
+	}
+}

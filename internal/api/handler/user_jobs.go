@@ -27,6 +27,10 @@ type trackingHandlers struct {
 	// queries backs the ghost-signal attach step (me_tracking.go): ghostEvidenceFor and
 	// ListJobGhostStamps use it directly, since the tracking service stays ghost-agnostic.
 	queries *db.Queries
+	// indiaOnly is CareerSpark's fork flag: a free caller sees the same masked card on
+	// their own board as in the feed — a saved live posting must not hand back the
+	// title, company or blurb the blurred card withheld.
+	indiaOnly bool
 }
 
 func newTrackingHandlers(queries *db.Queries, tracking *jobtracking.Service, rem *reminder.Service, search searcher) *trackingHandlers {

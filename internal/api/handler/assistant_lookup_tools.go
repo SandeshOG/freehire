@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5"
@@ -58,12 +59,17 @@ func (h *assistantHandlers) getJobTool() assistant.Tool {
 			}
 			_, view, err := loadAgentJob(ctx, func(ctx context.Context, slug string) (db.Job, error) {
 				return agentJobBySlug(ctx, h.queries, slug)
-			}, nil, in.Slug)
+			}, nil, in.Slug, h.search.indiaOnly, !h.search.freeOnlyFor(ctx))
 			if err != nil {
 				return nil, lookupMiss(err, jobNotFound(in.Slug).Error())
 			}
 			view.Description = formatDescription(view.Description, "markdown")
 			view.ApplyURL = view.ApplyURLFor(outboundurl.SrcAssistant)
+			// CareerSpark: the two lines above restore the full description and apply
+			// link loadAgentJob masked — re-apply the mask once the full text is in.
+			if h.search.indiaOnly && !h.search.freeOnlyFor(ctx) && view.Live(time.Now()) {
+				view.MaskProDetails()
+			}
 			return view, nil
 		},
 	}

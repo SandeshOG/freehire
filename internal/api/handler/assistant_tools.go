@@ -12,9 +12,11 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/strelov1/freehire/internal/ai/assistant"
 	"github.com/strelov1/freehire/internal/api/mcpapp"
+	"github.com/strelov1/freehire/internal/job/jobview"
 	"github.com/strelov1/freehire/internal/search/search"
 )
 
@@ -324,13 +326,19 @@ func (h *assistantHandlers) searchJobs() assistant.Tool {
 
 			limit, offset := toolPage(in.Limit, in.Offset)
 			vals.Set("q", in.Query)
-			res, err := runAgentSearch(ctx, h.search.search, vals, limit, offset)
+			res, err := runAgentSearch(ctx, h.search.search, vals, limit, offset, h.search.indiaOnly, !h.search.freeOnlyFor(ctx))
 			if err != nil {
 				return nil, searchToolError(err)
 			}
 			jobs, err := h.search.markdownJobs(ctx, res.Hits)
 			if err != nil {
 				return nil, err
+			}
+			// CareerSpark: markdownJobs rehydrates the full descriptions from Postgres,
+			// undoing the mask runAgentSearch applied above — re-apply it once the full
+			// text is in, so a free caller never reads a live posting in full.
+			if h.search.indiaOnly {
+				jobview.MaskLiveForFree(jobs, !h.search.freeOnlyFor(ctx), time.Now())
 			}
 			return map[string]any{"total": res.Total, "limit": limit, "offset": offset, "jobs": jobs}, nil
 		},

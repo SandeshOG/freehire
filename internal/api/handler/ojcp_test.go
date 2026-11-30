@@ -209,6 +209,109 @@ func TestOJCPJobDetailAnswersWithThePosting(t *testing.T) {
 	}
 }
 
+// CareerSpark: an unauthenticated agent reads the same masked catalogue a free browser
+// reads — a live posting's title, company, description and pay stay hidden, while a
+// delayed posting stays fully visible.
+func TestOJCPSearchMasksLiveForFree(t *testing.T) {
+	now := time.Now().UTC()
+	live := ojcpJobView(t, db.Job{
+		PublicSlug: "live-role", Title: "Live Role", Company: "Acme",
+		Description: "Build our payments platform.",
+		PostedAt:    pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true},
+		CreatedAt:   pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true},
+	})
+	old := ojcpJobView(t, db.Job{
+		PublicSlug: "old-role", Title: "Old Role", Company: "Acme",
+		Description: "Build our payments platform.",
+		PostedAt:    pgtype.Timestamptz{Time: now.Add(-20 * 24 * time.Hour), Valid: true},
+		CreatedAt:   pgtype.Timestamptz{Time: now.Add(-20 * 24 * time.Hour), Valid: true},
+	})
+	fake := &fakeSearcher{res: search.SearchResult{
+		Hits:  []search.JobDocument{{ID: 1, Job: live}, {ID: 2, Job: old}},
+		Total: 2,
+	}}
+	h := newOJCPHandlers(fake, fakeOJCPStore{}, "https://freehire.me", map[string]bool{"greenhouse": true})
+	h.indiaOnly = true
+	app := fiber.New(fiber.Config{ErrorHandler: RenderError})
+	app.Post("/ojcp/v1/search", h.OJCPSearchJobs)
+
+	status, body := doPost(t, app, "/ojcp/v1/search", `{"query":"go"}`)
+
+	if status != fiber.StatusOK {
+		t.Fatalf("status = %d, body = %v", status, body)
+	}
+	jobs, _ := body["jobs"].([]any)
+	if len(jobs) != 2 {
+		t.Fatalf("jobs = %v, want two postings", body["jobs"])
+	}
+	masked, _ := jobs[0].(map[string]any)
+	if masked["title"] != "" {
+		t.Errorf("live posting title = %v, want it masked", masked["title"])
+	}
+	if employer, _ := masked["employer"].(map[string]any); employer["name"] != "" {
+		t.Errorf("live posting employer = %v, want it masked", employer["name"])
+	}
+	for _, key := range []string{"description", "baseSalary"} {
+		if _, present := masked[key]; present {
+			t.Errorf("live posting carries %q: %v", key, masked[key])
+		}
+	}
+	delayed, _ := jobs[1].(map[string]any)
+	if delayed["title"] != "Old Role" {
+		t.Errorf("delayed posting title = %v, want it fully visible", delayed["title"])
+	}
+}
+
+// The detail read masks the same way — and the captured application form goes with it:
+// its apply path would hand the employer back through the ATS provider and entry point.
+func TestOJCPJobDetailMasksLiveForFree(t *testing.T) {
+	now := time.Now().UTC()
+	store := fakeOJCPStore{
+		job: db.Job{
+			ID: 7, PublicSlug: "live-role", Title: "Live Role", Company: "Acme", Source: "greenhouse",
+			URL:         "https://boards.greenhouse.io/acme/1",
+			Description: "Build our payments platform.",
+			PostedAt:    pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true},
+			CreatedAt:   pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true},
+		},
+		form: db.GetApplyFormByJobIDRow{Provider: "greenhouse", Payload: []byte(`{"provider":"greenhouse"}`)},
+	}
+	h := newOJCPHandlers(&fakeSearcher{}, store, "https://freehire.me", map[string]bool{"greenhouse": true})
+	h.indiaOnly = true
+	app := fiber.New(fiber.Config{ErrorHandler: RenderError})
+	app.Get("/ojcp/v1/jobs/:slug", h.OJCPJobDetail)
+
+	status, body := doGet(t, app, "/ojcp/v1/jobs/live-role")
+
+	if status != fiber.StatusOK {
+		t.Fatalf("status = %d, body = %v", status, body)
+	}
+	job, _ := body["job"].(map[string]any)
+	if job["title"] != "" {
+		t.Errorf("live posting title = %v, want it masked", job["title"])
+	}
+	if employer, _ := job["employer"].(map[string]any); employer["name"] != "" {
+		t.Errorf("live posting employer = %v, want it masked", employer["name"])
+	}
+	if _, present := job["description"]; present {
+		t.Errorf("live posting carries a description: %v", job["description"])
+	}
+	paths, _ := job["apply_paths"].([]any)
+	if len(paths) != 1 {
+		t.Fatalf("apply_paths = %v, want the single redirect fallback", job["apply_paths"])
+	}
+	path, _ := paths[0].(map[string]any)
+	if path["type"] != "external_redirect" {
+		t.Errorf("apply path type = %v, want external_redirect (no captured form)", path["type"])
+	}
+	if _, present := path["ats_provider"]; present {
+		t.Errorf("apply path names the ATS provider: %v", path)
+	}
+	if _, present := path["url"]; present {
+		t.Errorf("apply path carries an employer URL: %v", path)
+	}
+}
+
 func TestOJCPJobDetailRefusesAPostingTheCatalogueDoesNotPublish(t *testing.T) {
 	// The requirement: "no OJCP tool returns it, on either transport". GetJobBySlug carries
 	// no predicate at all — it is the read a private job's own creator uses — so the filter

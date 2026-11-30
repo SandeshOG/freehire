@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v2"
@@ -18,6 +19,7 @@ import (
 	"github.com/strelov1/freehire/internal/ai/assistant"
 	"github.com/strelov1/freehire/internal/api/apigen"
 	"github.com/strelov1/freehire/internal/application/agentview"
+	"github.com/strelov1/freehire/internal/job/jobview"
 	"github.com/strelov1/freehire/internal/platform/db"
 	"github.com/strelov1/freehire/internal/platform/pgconv"
 	"github.com/strelov1/freehire/internal/search/search"
@@ -121,7 +123,25 @@ func (h *searchHandlers) runShortlistSearch(ctx context.Context, userID int64, q
 		return search.SearchResult{}, fmt.Errorf("cannot enforce watchlist")
 	}
 	result, err := h.executeJobSearch(ctx, vals, jobSearchInput{limit: limit, offset: offset, former: former, hasFormer: applied, watch: watch, hasWatch: watchApplied, vector: h.matchVectorFor(ctx, userID, vals), exclude: exclude, personal: personal, strict: true})
-	return result.res, err
+	if err != nil {
+		return search.SearchResult{}, err
+	}
+	// CareerSpark: backstop mask — the backends already narrow free callers to
+	// the delayed feed (FreeOnly), so this masks only what a backend lets
+	// through, exactly like the public search. A caller that rehydrates
+	// descriptions after this call (markdownJobs) must re-apply the mask once
+	// the full text is in; see the shortlist search tool below.
+	if h.indiaOnly && len(result.res.Hits) > 0 {
+		views := make([]jobview.Job, len(result.res.Hits))
+		for i := range result.res.Hits {
+			views[i] = result.res.Hits[i].Job
+		}
+		jobview.MaskLiveForFree(views, !h.freeOnlyFor(ctx), time.Now())
+		for i := range result.res.Hits {
+			result.res.Hits[i].Job = views[i]
+		}
+	}
+	return result.res, nil
 }
 
 type shortlistCandidates map[string]int64
@@ -225,6 +245,13 @@ func (h *assistantHandlers) shortlistDiscoveryTools(sess assistant.Session, show
 			jobs, err := h.search.markdownJobs(ctx, result.Hits)
 			if err != nil {
 				return nil, err
+			}
+			// CareerSpark: markdownJobs rehydrates the full descriptions from
+			// Postgres, undoing the mask runShortlistSearch applied above —
+			// re-apply it once the full text is in, so a free caller never
+			// reads a live posting in full (same as the assistant search tool).
+			if h.search.indiaOnly {
+				jobview.MaskLiveForFree(jobs, !h.search.freeOnlyFor(ctx), time.Now())
 			}
 			payload := map[string]any{"total": result.Total, "offset": in.Offset, "limit": limit, "jobs": jobs}
 			encoded, err := json.Marshal(payload)

@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -67,6 +68,53 @@ func TestShortlistSearchDoesNotReturnDegradedOrUnscopedResults(t *testing.T) {
 				t.Fatal("shortlist accepted an unenforced condition")
 			}
 		})
+	}
+}
+
+func TestShortlistSearchMasksLivePostingsForFreeCallers(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Second)
+	posted := now.Format(time.RFC3339)
+	old := now.Add(-20 * 24 * time.Hour).Format(time.RFC3339)
+	live := jobview.Job{PublicSlug: "live", Title: "Backend Engineer", Company: "Acme", Description: "Build things", PostedAt: &posted}
+	delayed := jobview.Job{PublicSlug: "old", Title: "Old Role", Company: "Old Co", Description: "Old things", PostedAt: &old}
+	index := &fakeSearcher{res: search.SearchResult{Hits: []search.JobDocument{{ID: 1, Job: live}, {ID: 2, Job: delayed}}}}
+	h := &searchHandlers{search: index, indiaOnly: true}
+	res, err := h.runShortlistSearch(context.Background(), 7, "skills=go", 20, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.Hits[0].Job; got.Title != "" || got.Company != "" || got.Description != "" {
+		t.Fatalf("live posting leaked through the shortlist: %+v", got)
+	}
+	if got := res.Hits[1].Job; got.Title != "Old Role" || got.Company != "Old Co" {
+		t.Fatalf("delayed posting masked: %+v", got)
+	}
+}
+
+func TestShortlistSearchToolMasksLivePostingsAfterRehydration(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Second)
+	posted := now.Format(time.RFC3339)
+	index := &fakeSearcher{res: search.SearchResult{Hits: []search.JobDocument{{ID: 1, Job: jobview.Job{PublicSlug: "live", Title: "Backend Engineer", Company: "Acme", Description: "Build things", PostedAt: &posted}}}}}
+	h := &assistantHandlers{search: &searchHandlers{search: index, indiaOnly: true, descriptions: fixedDescriptions{body: "Full description here"}}}
+	sess := assistant.Session{UserID: 7, SearchContext: &assistant.SearchContext{Query: "skills=go"}}
+	tool := toolByName(t, h.shortlistDiscoveryTools(sess, 0), "search_jobs")
+	value, err := tool.Run(context.Background(), 7, json.RawMessage(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, ok := value.(map[string]any)
+	if !ok {
+		t.Fatalf("payload: %T", value)
+	}
+	jobs, ok := payload["jobs"].([]jobview.Job)
+	if !ok {
+		t.Fatalf("jobs: %T", payload["jobs"])
+	}
+	if len(jobs) != 1 {
+		t.Fatalf("jobs = %d", len(jobs))
+	}
+	if jobs[0].Title != "" || jobs[0].Company != "" || jobs[0].Description != "" {
+		t.Fatalf("live posting leaked after rehydration: %+v", jobs[0])
 	}
 }
 

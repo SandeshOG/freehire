@@ -46,6 +46,23 @@ backfills, and `internal/ai/enrich`, `matchanalysis`, `resumeextract`, `atscheck
   only layer that sees the wire: langchaingo cannot add a header to a request, and it
   reports a refusal as an error string whose wording could change silently — the status
   code does not move (credential.go:96-108).
+- **Provider fallback is one retry on 429/5xx, at the Client level** (fallback.go).
+  `Settings.Fallback` (set from `LLM_FALLBACK_*` via `config.LLM.Settings`) builds a
+  second client on the other provider; `GenerateJSON`, `GenerateJSONStream` and `Chat`
+  re-make a refused call on it once, then return whatever the fallback answers. Only
+  429 and 5xx retry — a 400, a 401, a 404 for a mistyped model and a network error stay
+  on the primary, because retrying them elsewhere spends the other provider's quota
+  hiding a misconfiguration. The retry shares the call's timeout budget and inherits
+  its timeout/tracing choice (`fallbackAttempt`); a streamed call retries only when
+  nothing was delivered yet, so an answer never prints twice. The fallback always
+  spends the service credential, never a user's secret (`As` never re-credentials it),
+  and a fallback client has no fallback of its own — one extra attempt, never a chain.
+  The status comes from langchaingo's error text ("unexpected status code: N"), the
+  only place it surfaces; the parse fails closed and `fallback_test.go` pins the
+  wording against the real client, so a langchaingo upgrade that rewords it fails
+  loudly there. The failed primary attempt is observed before the retry, and the
+  switch is a log line naming both models — the Langfuse observation names the
+  requested model, so the log is the record of which provider actually answered.
 - **A schema is a first line, never a proof** (llm.go:7-11). `WithSchema` (schema.go:43,
   built via `internal/platform/llmschema`) constrains generation, but a gateway that stops honouring
   a schema answers 200 with ordinary JSON — every caller-side sanitiser and validator stays

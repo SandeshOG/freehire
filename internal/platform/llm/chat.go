@@ -62,9 +62,27 @@ func (c *Client) Chat(ctx context.Context, msgs []llms.MessageContent, tools []l
 		}
 	}
 
+	// A refusal (429/5xx) arrives as the response status, before any chunk — but a
+	// mid-stream failure must never retry after text already reached the caller, or
+	// the retry's answer would print twice. delivered guards the retry; the fallback
+	// gets the caller's original callbacks, not these wrappers.
+	delivered := false
+	onText := func(s string) {
+		delivered = true
+		if stream.OnText != nil {
+			stream.OnText(s)
+		}
+	}
+	onThinking := func(s string) {
+		delivered = true
+		if stream.OnThinking != nil {
+			stream.OnThinking(s)
+		}
+	}
+
 	opts := []llms.CallOption{llms.WithStreamingFunc(func(_ context.Context, chunk []byte) error {
-		if stream.OnText != nil && len(chunk) > 0 && !isToolCallChunk(chunk) {
-			stream.OnText(string(chunk))
+		if len(chunk) > 0 && !isToolCallChunk(chunk) {
+			onText(string(chunk))
 		}
 		return nil
 	})}
@@ -73,7 +91,7 @@ func (c *Client) Chat(ctx context.Context, msgs []llms.MessageContent, tools []l
 	if stream.OnThinking != nil {
 		opts = append(opts, llms.WithStreamingReasoningFunc(func(_ context.Context, reasoning, _ []byte) error {
 			if len(reasoning) > 0 {
-				stream.OnThinking(string(reasoning))
+				onThinking(string(reasoning))
 			}
 			return nil
 		}))
@@ -98,6 +116,12 @@ func (c *Client) Chat(ctx context.Context, msgs []llms.MessageContent, tools []l
 		g.Err = wrapped
 		g.Cancelled = callerCancelled(ctx)
 		c.observe(g)
+		if !delivered {
+			if fb := c.fallbackOn(err); fb != nil {
+				c.logFallback(err, fb)
+				return fb.Chat(ctx, msgs, tools, stream)
+			}
+		}
 		return nil, wrapped
 	}
 	if len(resp.Choices) == 0 {

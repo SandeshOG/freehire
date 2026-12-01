@@ -246,11 +246,15 @@ keka/darwinbox or ATS boards until a company inventory exists to seed them.
 | `RAZORPAY_PLAN_ID` | no | created on first checkout, then pin it |
 | `OAUTH_GOOGLE_CLIENT_ID` / `OAUTH_GOOGLE_CLIENT_SECRET` | for sign-in | (from Google Console) |
 | `S3_ENDPOINT` / `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | no | Oracle Object Storage; empty = uploads not persisted |
+| `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | for CV tailor + match (Pro) | primary provider, OpenAI-compatible endpoint; e.g. Gemini `https://generativelanguage.googleapis.com/v1beta/openai/` + `gemini-flash-latest` |
+| `LLM_FALLBACK_BASE_URL` / `LLM_FALLBACK_API_KEY` / `LLM_FALLBACK_MODEL` | for CV tailor + match (Pro) | second provider, tried once when the primary answers 429/5xx; e.g. Groq `https://api.groq.com/openai/v1` + `llama-3.3-70b-versatile` |
 | `CAREERSPARK_INDIA_ONLY` | yes | `1` |
 | `INGEST_SCHEDULER_APPLY` / `INGEST_SCHEDULER_BINARY` / `INGEST_SCHEDULER_WORKDIR` / `INGEST_SCHEDULER_ENV_FILE` / `INGEST_SCHEDULER_RUN_AS` | yes (scheduler) | see `.env.careerspark.example` § Ingest scheduler; Cap=2 / HeavyCap=1 are code defaults, not env |
 
-Deliberately **unset**: `MEILI_*`, `LLM_*`, `SES_*`/`SMTP_*`, `STRIPE_*`,
-`OAUTH_GITHUB_*` / `OAUTH_LINKEDIN_*` / `OAUTH_APPLE_*`.
+Deliberately **unset**: `MEILI_*`, `SES_*`/`SMTP_*`, `STRIPE_*`,
+`OAUTH_GITHUB_*` / `OAUTH_LINKEDIN_*` / `OAUTH_APPLE_*`. (`LLM_*` is set now —
+CV tailor + match are Pro features and need both providers; the keys go into the
+server `.env` at deploy time, never into the repo.)
 
 ## 6. What changes for the user
 

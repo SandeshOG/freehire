@@ -137,3 +137,65 @@ func TestLLMFeatureModelsCoversEveryServerClient(t *testing.T) {
 		t.Errorf("LLMFeatureModels = %s, want a,s,r,u", got)
 	}
 }
+
+// A half-configured fallback is a startup error: one fallback var set without the
+// others must never silently deploy as single-provider.
+func TestLLMRequireRejectsPartialFallback(t *testing.T) {
+	t.Setenv("LLM_BASE_URL", "http://gw/v1")
+	t.Setenv("LLM_API_KEY", "k")
+	t.Setenv("LLM_MODEL", "m")
+	t.Setenv("LLM_FALLBACK_BASE_URL", "http://fb/v1")
+	t.Setenv("LLM_FALLBACK_API_KEY", "")
+	t.Setenv("LLM_FALLBACK_MODEL", "")
+
+	err := LoadLLM().Require()
+	if err == nil {
+		t.Fatal("a half-configured fallback was accepted")
+	}
+	for _, key := range []string{"LLM_FALLBACK_API_KEY", "LLM_FALLBACK_MODEL"} {
+		if !strings.Contains(err.Error(), key) {
+			t.Errorf("error %q does not name %s", err, key)
+		}
+	}
+}
+
+// A fully configured fallback rides along in Settings: the fallback model is the
+// fallback triple's model — never the per-feature alias, which names a model on the
+// primary provider.
+func TestLLMSettingsCarriesFallback(t *testing.T) {
+	t.Setenv("LLM_BASE_URL", "http://gw/v1")
+	t.Setenv("LLM_API_KEY", "k")
+	t.Setenv("LLM_MODEL", "m")
+	t.Setenv("LLM_FALLBACK_BASE_URL", "http://fb/v1")
+	t.Setenv("LLM_FALLBACK_API_KEY", "fk")
+	t.Setenv("LLM_FALLBACK_MODEL", "fb-model")
+
+	settings := LoadLLM().Settings("assistant-alias")
+	if settings.Model != "assistant-alias" {
+		t.Errorf("primary model = %q, want the alias", settings.Model)
+	}
+	if settings.Fallback == nil {
+		t.Fatal("Settings has no fallback")
+	}
+	fb := settings.Fallback
+	if fb.BaseURL != "http://fb/v1" || fb.APIKey != "fk" || fb.Model != "fb-model" {
+		t.Errorf("fallback = %+v, want the fallback triple", fb)
+	}
+	if fb.Fallback != nil {
+		t.Error("the fallback itself carries a fallback: a retry must be one attempt")
+	}
+}
+
+// No fallback vars means no fallback: single-provider deploys keep working.
+func TestLLMSettingsWithoutFallback(t *testing.T) {
+	t.Setenv("LLM_BASE_URL", "http://gw/v1")
+	t.Setenv("LLM_API_KEY", "k")
+	t.Setenv("LLM_MODEL", "m")
+	t.Setenv("LLM_FALLBACK_BASE_URL", "")
+	t.Setenv("LLM_FALLBACK_API_KEY", "")
+	t.Setenv("LLM_FALLBACK_MODEL", "")
+
+	if settings := LoadLLM().Settings("m"); settings.Fallback != nil {
+		t.Errorf("Settings.Fallback = %+v, want nil", settings.Fallback)
+	}
+}

@@ -15,12 +15,25 @@ import (
 // between callers is policy: the server degrades when the LLM is unconfigured, a worker that
 // spends LLM calls fails fast, expressed by whether it calls Require.
 //
+// The fallback triple (LLM_FALLBACK_*) is the second provider, tried once when the primary
+// refuses with 429/5xx (rate-limit/quota/overload). Same temperature, schema mode and tracing
+// as the primary; the fallback model is one model for every feature, because a per-feature
+// alias names a model on the primary provider and must never travel to the fallback.
+//
 // llm.Settings is deliberately not folded in: it is the env-free shape the library takes, so
 // internal/platform/llm depends on no config package. Settings() is the one mapping.
 type LLM struct {
 	BaseURL string
 	APIKey  string
 	Model   string
+
+	// FallbackBaseURL, FallbackAPIKey and FallbackModel are the second provider
+	// (LLM_FALLBACK_BASE_URL / LLM_FALLBACK_API_KEY / LLM_FALLBACK_MODEL). All
+	// three empty means a single-provider deployment; a partial triple is a
+	// startup error (see Require), never a silent half-fallback.
+	FallbackBaseURL string
+	FallbackAPIKey  string
+	FallbackModel   string
 	// Temperature is LLM_TEMPERATURE. Nil leaves langchaingo's own behaviour, which sends
 	// "temperature":0 for a non-reasoning model id rather than omitting the field; a value
 	// applies to every client built from this config in the process.
@@ -46,12 +59,20 @@ func LoadLLM() LLM {
 		BaseURL:           os.Getenv("LLM_BASE_URL"),
 		APIKey:            os.Getenv("LLM_API_KEY"),
 		Model:             os.Getenv("LLM_MODEL"),
+		FallbackBaseURL:   os.Getenv("LLM_FALLBACK_BASE_URL"),
+		FallbackAPIKey:    os.Getenv("LLM_FALLBACK_API_KEY"),
+		FallbackModel:     os.Getenv("LLM_FALLBACK_MODEL"),
 		Temperature:       envOptionalFloat("LLM_TEMPERATURE"),
 		StrictSchema:      envBool("LLM_STRICT_SCHEMA", true),
 		LangfuseBaseURL:   os.Getenv("LANGFUSE_BASE_URL"),
 		LangfusePublicKey: os.Getenv("LANGFUSE_PUBLIC_KEY"),
 		LangfuseSecretKey: os.Getenv("LANGFUSE_SECRET_KEY"),
 	}
+}
+
+// HasFallback reports whether a second provider is fully configured.
+func (l LLM) HasFallback() bool {
+	return l.FallbackBaseURL != "" && l.FallbackAPIKey != "" && l.FallbackModel != ""
 }
 
 // LLMFeatureModels returns the per-feature model aliases cmd/server builds its own clients for
@@ -67,7 +88,8 @@ func LLMFeatureModels() []string {
 }
 
 // Require reports every missing connection setting at once, for callers whose job is to spend
-// LLM calls. Tracing is never required.
+// LLM calls. Tracing is never required. A half-configured fallback is reported the same way:
+// one fallback var set without the others is a startup error, not a silent single-provider deploy.
 func (l LLM) Require() error {
 	var missing []string
 	for _, v := range []struct {
@@ -81,6 +103,26 @@ func (l LLM) Require() error {
 			missing = append(missing, v.key)
 		}
 	}
+	fallback := []struct {
+		key, value string
+	}{
+		{"LLM_FALLBACK_BASE_URL", l.FallbackBaseURL},
+		{"LLM_FALLBACK_API_KEY", l.FallbackAPIKey},
+		{"LLM_FALLBACK_MODEL", l.FallbackModel},
+	}
+	anyFallback := false
+	for _, v := range fallback {
+		if v.value != "" {
+			anyFallback = true
+		}
+	}
+	if anyFallback {
+		for _, v := range fallback {
+			if v.value == "" {
+				missing = append(missing, v.key)
+			}
+		}
+	}
 	if len(missing) > 0 {
 		return fmt.Errorf("config: missing required env: %s", strings.Join(missing, ", "))
 	}
@@ -91,8 +133,11 @@ func (l LLM) Require() error {
 }
 
 // Settings maps onto the shape internal/platform/llm takes; the only place the two meet.
+// The fallback, when configured, travels with it: every NewClient call site gets the
+// second provider without changing. The fallback model is always the fallback triple's
+// model — never the per-feature alias, which names a model on the primary provider.
 func (l LLM) Settings(model string) llm.Settings {
-	return llm.Settings{
+	s := llm.Settings{
 		BaseURL:           l.BaseURL,
 		APIKey:            l.APIKey,
 		Model:             model,
@@ -102,6 +147,15 @@ func (l LLM) Settings(model string) llm.Settings {
 		LangfusePublicKey: l.LangfusePublicKey,
 		LangfuseSecretKey: l.LangfuseSecretKey,
 	}
+	if l.HasFallback() {
+		fb := s
+		fb.BaseURL = l.FallbackBaseURL
+		fb.APIKey = l.FallbackAPIKey
+		fb.Model = l.FallbackModel
+		fb.Fallback = nil
+		s.Fallback = &fb
+	}
+	return s
 }
 
 // envOptionalFloat distinguishes an unset sampling parameter from an explicit zero.

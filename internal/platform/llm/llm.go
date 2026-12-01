@@ -57,6 +57,13 @@ type Client struct {
 	fallbackKey string
 	onRefused   func()
 
+	// fallback is the client for the other provider (same Settings shape, service
+	// credential), tried once when the primary refuses with 429/5xx — see fallback.go.
+	// Nil when the deployment configures a single provider. As never re-credentials
+	// it: the fallback always spends the service credential, never a user's secret.
+	// A fallback client never has a fallback of its own, so a retry is one attempt.
+	fallback *Client
+
 	// schemaModels is a pointer so cloning the Client does not copy its mutex. As must not
 	// share it; see the comment there.
 	schemaModels *modelCache
@@ -165,11 +172,19 @@ func New(baseURL, apiKey, model string, opts ...Option) (*Client, error) {
 
 // Settings is the configuration to build a (optionally traced) LLM client: the endpoint plus
 // optional Langfuse credentials. Every entrypoint maps its env config into it.
+//
+// Fallback, when set and Enabled, is the second provider the client retries on when the
+// primary refuses with 429/5xx — same temperature, schema mode and tracing, its own
+// endpoint/key/model. The fallback model is one model for every feature: a per-feature
+// alias names a model on the primary provider, so it never travels to the fallback.
 type Settings struct {
 	BaseURL     string
 	APIKey      string
 	Model       string
 	Temperature *float64
+
+	// Fallback is the second provider (nil: single-provider deployment).
+	Fallback *Settings
 
 	// SchemaMode is how WithSchema asks for its shape; zero is strict.
 	SchemaMode SchemaMode
@@ -216,6 +231,18 @@ func NewClient(s Settings, source string) (*Client, func(), error) {
 		flush() // don't leak the tracer goroutine when the client fails to build
 		return nil, noop, err
 	}
+	if s.Fallback != nil && s.Fallback.Enabled() {
+		// Same options (schema mode, temperature, shared tracer): the fallback is
+		// the same client on another provider. A build failure here loses the
+		// fallback, not the server — the primary still serves, and the log line
+		// is the record (deploy verification proves both providers live).
+		fb, err := New(s.Fallback.BaseURL, s.Fallback.APIKey, s.Fallback.Model, opts...)
+		if err != nil {
+			log.Printf("llm: fallback client unavailable: %v (continuing with primary only)", err)
+		} else {
+			c.fallback = fb
+		}
+	}
 	return c, flush, nil
 }
 
@@ -238,6 +265,9 @@ func (c *Client) GenerateJSON(ctx context.Context, system, user string, opts ...
 	if err != nil {
 		return "", err
 	}
+	// The unprocessed system: a retry on the fallback re-runs systemFor on its own
+	// client, and feeding it the already-processed text would apply it twice.
+	origSystem := system
 	if system, err = c.systemFor(cfg, system); err != nil {
 		return "", err
 	}
@@ -268,6 +298,12 @@ func (c *Client) GenerateJSON(ctx context.Context, system, user string, opts ...
 		g.Err = wrapped
 		g.Cancelled = callerCancelled(ctx)
 		c.observe(g)
+		// The failed attempt is already observed above; the retry is a second,
+		// separately observed call on the fallback provider.
+		if fb := c.fallbackOn(err); fb != nil {
+			c.logFallback(err, fb)
+			return fb.GenerateJSON(ctx, origSystem, user, opts...)
+		}
 		return "", wrapped
 	}
 	if len(resp.Choices) == 0 {
@@ -319,6 +355,9 @@ func (c *Client) GenerateJSONStream(
 	if err != nil {
 		return "", err
 	}
+	// The unprocessed system: a retry on the fallback re-runs systemFor on its own
+	// client, and feeding it the already-processed text would apply it twice.
+	origSystem := system
 	if system, err = c.systemFor(cfg, system); err != nil {
 		return "", err
 	}
@@ -340,10 +379,21 @@ func (c *Client) GenerateJSONStream(
 		return Generation{Model: c.modelID, System: system, User: user, Start: start, End: time.Now(), Source: c.source}
 	}
 
+	// A refusal (429/5xx) arrives as the response status, before any chunk — but a
+	// mid-stream failure must never retry after reasoning already reached the caller,
+	// or the retry's thinking would print twice. delivered guards the retry.
+	delivered := false
+	thinking := func(s string) {
+		delivered = true
+		if onThinking != nil {
+			onThinking(s)
+		}
+	}
+
 	// Content deltas are ignored; the full content is read from the final response.
 	stream := llms.WithStreamingReasoningFunc(func(_ context.Context, reasoningChunk, _ []byte) error {
-		if onThinking != nil && len(reasoningChunk) > 0 {
-			onThinking(string(reasoningChunk))
+		if len(reasoningChunk) > 0 {
+			thinking(string(reasoningChunk))
 		}
 		return nil
 	})
@@ -359,6 +409,12 @@ func (c *Client) GenerateJSONStream(
 		g.Err = wrapped
 		g.Cancelled = callerCancelled(ctx)
 		c.observe(g)
+		if !delivered {
+			if fb := c.fallbackOn(err); fb != nil {
+				c.logFallback(err, fb)
+				return fb.GenerateJSONStream(ctx, origSystem, user, onThinking, opts...)
+			}
+		}
 		return "", wrapped
 	}
 	if len(resp.Choices) == 0 {

@@ -58,9 +58,10 @@ type Config struct {
 	AppleGrantKeys      *appleauth.KeyRing
 	Search              *search.Client
 	// SearchFTS is CareerSpark's Postgres full-text searcher, used INSTEAD of
-	// Meilisearch when Search is nil (see newSearchBackends). It serves only
-	// the jobs search; facets, company search and sitemaps stay unconfigured
-	// and answer as if search were off.
+	// Meilisearch when Search is nil (see newSearchBackends). It serves the
+	// jobs search; facets are counted in Postgres (PGFacets, same pool), while
+	// company search and sitemaps stay unconfigured and answer as if search
+	// were off.
 	SearchFTS *search.FTS
 	// IndiaOnly is CareerSpark's fork flag (CAREERSPARK_INDIA_ONLY): the jobs
 	// list/detail/search serve India postings only, and detail reads require

@@ -23,7 +23,9 @@ func TestFTSTranslateFragment(t *testing.T) {
 		{`countries IN ["IN", "US"]`, `(countries @> ARRAY[$1] OR countries @> ARRAY[$2])`, []any{"IN", "US"}},
 		{`source NOT IN ["x", "y"]`, `(NOT (source = $1) AND NOT (source = $2))`, []any{"x", "y"}},
 		{`posted_ts >= 1700000000`, `posted_at >= to_timestamp($1)`, []any{int64(1700000000)}},
-		{`posted_ts <= 1700000000`, `posted_at <= to_timestamp($1)`, []any{int64(1700000000)}},
+		// <= reads the EFFECTIVE posting date (posted_at when known, else
+		// created_at): the free-feed fragment's only producer.
+		{`posted_ts <= 1700000000`, `COALESCE(posted_at, created_at) <= to_timestamp($1)`, []any{int64(1700000000)}},
 		{`enrichment.salary_min >= 100000`, `(enrichment->>'salary_min')::numeric >= $1`, []any{int64(100000)}},
 		{`regions IS EMPTY`, `regions = '{}'`, nil},
 		{`regions IS NOT EMPTY`, `NOT (regions = '{}')`, nil},

@@ -3,6 +3,7 @@ package handler
 import (
 	"github.com/strelov1/freehire/internal/api/atsapply"
 	"github.com/strelov1/freehire/internal/platform/db"
+	"github.com/strelov1/freehire/internal/search/search"
 )
 
 // searchBackends is cfg.Search under each port it serves. Every field stays a nil interface
@@ -19,10 +20,19 @@ type searchBackends struct {
 
 func newSearchBackends(cfg Config) searchBackends {
 	// CareerSpark: no Meilisearch. When the FTS searcher is configured it
-	// serves the jobs search alone; facets, company search and sitemaps stay
-	// nil, so their endpoints answer as if search were off.
+	// serves the jobs search, and facets are counted in Postgres (PGFacets)
+	// over the same window, so /jobs/facets answers instead of 503ing.
+	// Company search and sitemaps stay nil: they page an index this deploy
+	// has none of, so their endpoints answer as if search were off.
 	if cfg.SearchFTS != nil {
-		return searchBackends{jobs: cfg.SearchFTS}
+		var facets facetCounter
+		if cfg.Pool != nil {
+			// Guarded like every other field here: a nil *search.PGFacets
+			// in the interface would be non-nil and defeat the handlers'
+			// nil checks.
+			facets = search.NewPGFacets(cfg.Pool)
+		}
+		return searchBackends{jobs: cfg.SearchFTS, facets: facets}
 	}
 	if cfg.Search == nil {
 		return searchBackends{}

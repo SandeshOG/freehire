@@ -327,8 +327,9 @@ func facetParamByAttr() map[string]string {
 }
 
 // facetsParams are this endpoint's own params: the query text, the facet-subset
-// selector and the disjunctive toggle.
-var facetsParams = []string{"q", "facets", "disjunctive"}
+// selector, the disjunctive toggle, and the feed tab (a free caller counts the
+// delayed Free feed unless ?feed=pro asks for live).
+var facetsParams = []string{"q", "facets", "disjunctive", feedParam}
 
 // JobFacets reports the count of vacancies per facet value under the given
 // filters (the same query params as SearchJobs), instead of a page of jobs. It
@@ -346,6 +347,21 @@ func (h *searchHandlers) JobFacets(ctx context.Context, _ apigen.JobFacetsParams
 		return nil, err
 	}
 
+	// The counts must cover the same feed the job list shows. A free caller on
+	// the Free feed counts only postings at least FreeOnlyDays old; the Pro
+	// feed (?feed=pro) and Pro callers count live rows. The scope rides in
+	// the filter as the free-feed fragment (search.FreeOnlyFragment), so the
+	// counter — which reads only the filter — counts the same rows the list
+	// serves. Counts are aggregates, so no per-job masking applies. The
+	// fragment is hour-rounded, so cached keys stay stable within the hour.
+	freeOnly := h.freeOnlyFor(ctx) && !wantsLiveFeed(vals)
+	scope := func(f any) any {
+		if !freeOnly {
+			return f
+		}
+		return search.AndFragment(f, search.FreeOnlyFragment())
+	}
+
 	var res search.FacetResult
 	if wantsParam(vals, "disjunctive") {
 		// Each facet is counted under the full filter minus its own selection. `facets=`
@@ -354,11 +370,15 @@ func (h *searchHandlers) JobFacets(ctx context.Context, _ apigen.JobFacetsParams
 		if len(only) > 0 {
 			return nil, fiber.NewError(fiber.StatusBadRequest, "facets= cannot be combined with disjunctive")
 		}
-		res, err = h.facets.DisjunctiveFacetCounts(ctx, q, facetReqs(vals), search.FilterFromValues(vals))
+		reqs := facetReqs(vals)
+		for i := range reqs {
+			reqs[i].Filter = scope(reqs[i].Filter)
+		}
+		res, err = h.facets.DisjunctiveFacetCounts(ctx, q, reqs, scope(search.FilterFromValues(vals)))
 	} else {
 		res, err = h.cachedFacetCounts(ctx, search.FacetParams{
 			Query:  q,
-			Filter: buildSearchFilter(vals),
+			Filter: scope(buildSearchFilter(vals)),
 			Facets: facetAttributes(only...),
 		})
 	}

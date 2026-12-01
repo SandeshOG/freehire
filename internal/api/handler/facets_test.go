@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -173,6 +175,112 @@ func TestJobFacets_PassesFiltersAndRequestsFacets(t *testing.T) {
 	for _, want := range []string{"regions", "enrichment.category", "enrichment.seniority", "enrichment.visa_sponsorship", "enrichment.salary_min"} {
 		if !contains(fake.got.Facets, want) {
 			t.Errorf("Facets requested = %v, missing %q", fake.got.Facets, want)
+		}
+	}
+}
+
+// facetsAppIndiaOnly is facetsApp with the CareerSpark fork flag on, so an
+// anonymous caller counts the delayed Free feed.
+func facetsAppIndiaOnly(fc facetCounter) *fiber.App {
+	h := &searchHandlers{facets: fc, indiaOnly: true}
+	app := fiber.New(fiber.Config{ErrorHandler: RenderError})
+	app.Get("/api/v1/jobs/facets", newContract(contractHandlers{searchHandlers: h}))
+	return app
+}
+
+// filterHasFreeFragment reports whether a filter carries the free-feed scope:
+// either the bare fragment string, or a group containing it.
+func filterHasFreeFragment(t *testing.T, f any) bool {
+	t.Helper()
+	switch v := f.(type) {
+	case nil:
+		return false
+	case string:
+		return strings.HasPrefix(v, "posted_ts <= ")
+	case [][]string:
+		for _, group := range v {
+			for _, frag := range group {
+				if strings.HasPrefix(frag, "posted_ts <= ") {
+					return true
+				}
+			}
+		}
+		return false
+	default:
+		t.Fatalf("filter = %#v, want a string or [][]string", f)
+		return false
+	}
+}
+
+// A free caller on the Free feed counts only postings at least FreeOnlyDays
+// old: the handler ANDs the free-feed fragment onto the filter, so the counter
+// counts the same rows the job list shows for the same caller.
+func TestJobFacets_FreeCallerCountsDelayedFeed(t *testing.T) {
+	fake := &fakeFacetCounter{}
+	app := facetsAppIndiaOnly(fake)
+
+	status, body := doGet(t, app, "/api/v1/jobs/facets")
+	if status != fiber.StatusOK {
+		t.Fatalf("status = %d, want 200", status)
+	}
+	frag, ok := fake.got.Filter.(string)
+	if !ok {
+		t.Fatalf("Filter = %#v, want the free-feed fragment string", fake.got.Filter)
+	}
+	if !strings.HasPrefix(frag, "posted_ts <= ") {
+		t.Fatalf("Filter = %q, want posted_ts <= <cutoff>", frag)
+	}
+	// The fragment is the hour-rounded cutoff: within the hour before 15 days ago.
+	n, err := strconv.ParseInt(strings.TrimPrefix(frag, "posted_ts <= "), 10, 64)
+	if err != nil {
+		t.Fatalf("Filter = %q, cutoff is not an integer: %v", frag, err)
+	}
+	cutoff := time.Unix(n, 0)
+	now := time.Now()
+	if cutoff.After(now.Add(-search.FreeOnlyDays*24*time.Hour)) || cutoff.Before(now.Add(-search.FreeOnlyDays*24*time.Hour-time.Hour)) {
+		t.Fatalf("Filter cutoff = %v, want within the hour before %d days ago", cutoff, search.FreeOnlyDays)
+	}
+	// feed is a read param, not an ignored one.
+	if _, present := body["meta"]; present {
+		t.Errorf("meta = %v, want the key absent on a clean query", body["meta"])
+	}
+}
+
+// ?feed=pro asks for the live feed even for a free caller: no fragment, so the
+// counts cover live rows exactly as the Pro tab's list does.
+func TestJobFacets_FeedProCountsLiveFeed(t *testing.T) {
+	fake := &fakeFacetCounter{}
+	app := facetsAppIndiaOnly(fake)
+
+	status, body := doGet(t, app, "/api/v1/jobs/facets?feed=pro")
+	if status != fiber.StatusOK {
+		t.Fatalf("status = %d, want 200", status)
+	}
+	if fake.got.Filter != nil {
+		t.Errorf("Filter = %#v, want nil (no free-feed scope on the Pro feed)", fake.got.Filter)
+	}
+	if _, present := body["meta"]; present {
+		t.Errorf("meta = %v, want the key absent: feed is a read param", body["meta"])
+	}
+}
+
+// The disjunctive path scopes every request filter and the total filter, not
+// just the plain one: a free caller must not get live-inclusive counts for a
+// single facet either.
+func TestJobFacets_FreeCallerDisjunctiveScopesEachFilter(t *testing.T) {
+	fake := &fakeFacetCounter{}
+	app := facetsAppIndiaOnly(fake)
+
+	status, _ := doGet(t, app, "/api/v1/jobs/facets?disjunctive=1&source=naukri")
+	if status != fiber.StatusOK {
+		t.Fatalf("status = %d, want 200", status)
+	}
+	if !filterHasFreeFragment(t, fake.gotTotal) {
+		t.Errorf("total filter = %#v, want the free-feed fragment", fake.gotTotal)
+	}
+	for _, req := range fake.gotReqs {
+		if !filterHasFreeFragment(t, req.Filter) {
+			t.Errorf("disjunctive filter for %s = %#v, want the free-feed fragment", req.Attr, req.Filter)
 		}
 	}
 }

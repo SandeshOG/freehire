@@ -297,11 +297,22 @@ func notInSQL(b *ftsBuilder, attr string, vals []string) (string, bool) {
 
 // numSQL renders a numeric bound. posted_ts/created_ts are unix seconds;
 // salary/experience bounds are enrichment numbers; >= and <= are honoured,
-// and the experience bound's direction is the fragment's own.
+// and the experience bound's direction is the fragment's own. The posted_ts
+// <= bound reads the EFFECTIVE posting date (COALESCE, see below); >= keeps
+// the posted_at bound the live search uses.
 func numSQL(b *ftsBuilder, attr, op string, num int64) (string, bool) {
 	// Timestamps are unix seconds: both >= and <= narrow, via to_timestamp.
 	switch attr {
 	case "posted_ts":
+		if strings.TrimSpace(op) == "<=" {
+			// posted_ts is the EFFECTIVE posting date: a posting counts from
+			// its original posting date when known, else from when it was
+			// first seen (jobview.EffectivePostedAt) — the same COALESCE the
+			// SQL list and the FTS search use for the free-feed window. No
+			// user filter produces posted_ts <= today (the free-feed fragment
+			// is the only producer), so this direction serves only that scope.
+			return fmt.Sprintf("COALESCE(posted_at, created_at) <= to_timestamp(%s)", b.arg(num)), true
+		}
 		return fmt.Sprintf("posted_at %s to_timestamp(%s)", strings.TrimSpace(op), b.arg(num)), true
 	case "created_ts":
 		return fmt.Sprintf("created_at %s to_timestamp(%s)", strings.TrimSpace(op), b.arg(num)), true

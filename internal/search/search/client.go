@@ -316,6 +316,16 @@ func (c *Client) submitDelete(ctx context.Context, idx meilisearch.IndexManager,
 // The SQL list (ListJobsIndia) and the FTS search spell the same window.
 const FreeOnlyDays = 15
 
+// FreeOnlyFragment is the free-feed scope as a filter fragment, for callers
+// that only carry a filter (notably the facet counter, whose interface has no
+// scope): postings whose effective posting date is at least FreeOnlyDays old.
+// The cutoff is rounded to the hour, so cache keys built from the filter stay
+// stable within the hour; the list's exact now() can differ by a sub-hour of
+// postings crossing the boundary, which is negligible for aggregates.
+func FreeOnlyFragment() string {
+	return Lte("posted_ts", dayCutoff(time.Now(), FreeOnlyDays))
+}
+
 type SearchParams struct {
 	// LiteralQuery treats stored text as words, without the user-query DSL or
 	// Meilisearch's phrase/exclusion syntax. Similar jobs pass an employer's title.

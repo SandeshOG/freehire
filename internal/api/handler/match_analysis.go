@@ -81,11 +81,13 @@ func meterOrNil(s *plan.Store) fitanalysis.Meter {
 }
 
 func (h *matchHandlers) register(api fiber.Router, mw middleware, contract fiber.Handler) {
-	// Read-only per-job skill match against the caller's profile (no writes).
-	api.Get("/jobs/:slug/match", mw.key, contract)
+	// Read-only per-job skill match against the caller's profile (no writes). The match
+	// percent is a Pro feature (FeatureFit): a free caller gets the 402, never the score.
+	api.Get("/jobs/:slug/match", mw.key, mw.paidAI(plan.FeatureFit), contract)
 	// Ad-hoc skill match for a job posting scraped off any page (title + text),
 	// no catalog job required — powers the browser extension's on-any-page card.
-	api.Post("/me/match-text", mw.key, contract)
+	// Same Pro gate as the per-job match: it returns the same percent.
+	api.Post("/me/match-text", mw.key, mw.paidAI(plan.FeatureFit), contract)
 	// The on-demand LLM match analysis (GET cached / POST run through the contract, SSE stream
 	// on Fiber).
 	api.Get("/jobs/:slug/match-analysis", mw.key, contract)

@@ -56,9 +56,12 @@ export const accountNav = [
   // Open to everyone now that the history is backfilled (cmd/backfill-skill-history)
   // rather than starting thin.
   { href: '/my/market-pulse', label: 'Market Pulse', workspace: 'seeker', group: 'main' },
-  // The tailoring workspace's re-open list: CVs already tailored to a vacancy. Open to every
-  // signed-in user (the plan meters the AI spend). The label matches the page heading.
-  { href: '/my/cvs', label: 'Tailor CV', workspace: 'seeker', group: 'main' },
+  // The tailoring workspace's re-open list: CVs already tailored to a vacancy. Pro-only
+  // (CareerSpark): the workspace writes, the PDF and the scores sit behind the paidAI
+  // gate server-side, so a free caller gets the 402; the entry stays visible and shows
+  // a lock for free users (see AccountNavGroups), and /my/cvs itself shows the Pro
+  // upsell. The label matches the page heading.
+  { href: '/my/cvs', label: 'Tailor CV', workspace: 'seeker', group: 'main', proOnly: true },
   // Being found instead of applying: the anonymous public catalogue's own settings page.
   // It used to be reachable ONLY from the profile layout's invitation card, which made it
   // invisible to anyone who never opened Profile — and that card is dismissible now, so
@@ -127,6 +130,7 @@ export const accountNav = [
   workspace: WorkspaceId | null;
   group: NavGroupId;
   betaOnly?: boolean;
+  proOnly?: boolean;
 }[];
 
 export type AccountNavItem = (typeof accountNav)[number];

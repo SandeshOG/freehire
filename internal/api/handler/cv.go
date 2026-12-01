@@ -28,9 +28,15 @@ import (
 // surface are cookie-only (RequireAuth); everything the tailoring cycle itself needs —
 // list, read, render, field-level patch, context, and the bootstrap that creates the
 // vacancy-bound copy — also accepts an API key (RequireAuthOrKey), so a CLI can run the
-// whole cycle rather than half of it. All routes are open to every signed-in user (the
-// beta gate was lifted when tailoring went public; the plan meters the LLM spend). Every
-// operation is owner-scoped — a foreign id is a 404, never a leak.
+// whole cycle rather than half of it.
+//
+// The CV workspace is Pro-only (CareerSpark): every write, the PDF render, and every
+// score (ATS delta, job match, tailoring context) sits behind mw.paidAI — a free caller
+// gets the standard 402 refusal, never the file or the score. What stays open is the
+// caller's own metadata (the tailored/base lists) and the résumé upload that seeds the
+// experience bank before paying (see resume.go: the bank must fill before the
+// tailoring that spends it). Every operation is owner-scoped — a foreign id is a 404,
+// never a leak.
 
 // cvHandlers serves the CV builder + AI tailoring routes. The renderer is nil when no
 // typst binary is configured; the PDF endpoint then returns 501 while the rest of the
@@ -170,7 +176,9 @@ func (h *cvHandlers) seedSource() cv.Seeder {
 }
 
 func (h *cvHandlers) register(api fiber.Router, mw middleware, contract fiber.Handler) {
-	// CV builder + AI tailoring: open to every signed-in user (the plan meters the LLM spend).
+	// CV builder + AI tailoring: the workspace is Pro-only — writes, the PDF render and
+	// the scores sit behind mw.paidAI (FeatureTailor, FeatureFit for the match). The
+	// metadata lists stay open: they are the caller's own rows, empty for a free caller.
 	// Cookie-only, owner-scoped (a foreign id is a 404). The PDF endpoint 501s when no typst
 	// binary is configured; the rest still works.
 	api.Get("/cv-templates", mw.cookie, contract)
@@ -178,8 +186,9 @@ func (h *cvHandlers) register(api fiber.Router, mw middleware, contract fiber.Ha
 	// The candidate's personal defaults for a NEW CV's template/typography/margins. Cookie-only:
 	// a personal setting, not something the in-app assistant needs to touch. A flat path
 	// (not nested under /me/cvs/:id) — this is not a CV, it never collides with the :id routes.
+	// The read stays open; the write is CV authoring, so it is Pro-only like the rest.
 	api.Get("/me/cv-appearance-defaults", mw.cookie, contract)
-	api.Put("/me/cv-appearance-defaults", mw.cookie, contract)
+	api.Put("/me/cv-appearance-defaults", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	// Listing takes a key: it is a read of the caller's own tailored copies, and it is where
 	// a CLI learns the CV id every other keyed route here is addressed by. Creating a blank
 	// CV stays cookie-only — authoring a whole document is the browser's.
@@ -187,24 +196,24 @@ func (h *cvHandlers) register(api fiber.Router, mw middleware, contract fiber.Ha
 	// The base (non-tailored) CVs, with the default flagged. Literal segment, registered before
 	// `/me/cvs/:id` so Fiber does not read "bases" as a CV uuid.
 	api.Get("/me/cvs/bases", mw.key, contract)
-	api.Post("/me/cvs", mw.cookie, contract)
+	api.Post("/me/cvs", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	// Read + render accept a key too (keyAuth), so the tailoring agent's CLI can fetch a CV
 	// and its PDF; mutations stay cookie-only (POST/PUT/DELETE — the browser owns authoring).
 	api.Get("/me/cvs/:id", mw.key, contract)
-	api.Put("/me/cvs/:id", mw.cookie, contract)
+	api.Put("/me/cvs/:id", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	// Change only the template (the gallery's one-field switch); cookie-only like other mutations.
-	api.Put("/me/cvs/:id/template", mw.cookie, contract)
+	api.Put("/me/cvs/:id/template", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	// Cookie-only, and deliberately its own route rather than a field on the update above:
 	// consent to track a third party is the candidate's to give, and it must not ride along
 	// with a document save the tailoring agent can also make.
-	api.Put("/me/cvs/:id/tracer-links", mw.cookie, contract)
+	api.Put("/me/cvs/:id/tracer-links", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	api.Get("/me/cvs/:id/tracer-links", mw.cookie, contract)
-	api.Delete("/me/cvs/:id", mw.cookie, contract)
+	api.Delete("/me/cvs/:id", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	// Copy a base CV (stored document, template, appearance) as "<title> (copy)".
-	api.Post("/me/cvs/:id/duplicate", mw.cookie, contract)
+	api.Post("/me/cvs/:id/duplicate", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	// The agent conversation for a BASE CV (no vacancy). Not behind paidAI: see StartBaseSession.
 	api.Post("/me/cvs/:id/base-session", mw.cookie, contract)
-	api.Get("/me/cvs/:id/pdf", mw.key, h.RenderCVPDF)
+	api.Get("/me/cvs/:id/pdf", mw.key, mw.paidAI(plan.FeatureTailor), h.RenderCVPDF)
 	// Tailoring: the bootstrap takes a key as well as a cookie, so a CLI can start the cycle
 	// it was already able to drive (edit + context/get/render all accept a key). It creates a
 	// copy of the caller's own CV and spends their own plan allowance — both of which a full-scope
@@ -212,13 +221,13 @@ func (h *cvHandlers) register(api fiber.Router, mw middleware, contract fiber.Ha
 	api.Post("/me/cvs/tailor", mw.key, mw.paidAI(plan.FeatureTailor), contract)
 	api.Post("/me/cvs/:id/tailor-session", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	// Literal `/base/` before `:id` — otherwise Fiber treats "base" as a CV uuid.
-	api.Post("/me/cvs/base/reseed", mw.cookie, contract)
+	api.Post("/me/cvs/base/reseed", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	// Rebuild this tailored CV (and the base) from the current seed. Cookie-only:
 	// destructive whole-document replace; the browser is where the candidate confirms it.
-	api.Post("/me/cvs/:id/reseed", mw.cookie, contract)
-	api.Patch("/me/cvs/:id", mw.key, contract)
-	api.Put("/me/cvs/:id/session", mw.key, contract)
-	api.Get("/me/cvs/:id/tailor-context", mw.key, contract)
+	api.Post("/me/cvs/:id/reseed", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
+	api.Patch("/me/cvs/:id", mw.key, mw.paidAI(plan.FeatureTailor), contract)
+	api.Put("/me/cvs/:id/session", mw.key, mw.paidAI(plan.FeatureTailor), contract)
+	api.Get("/me/cvs/:id/tailor-context", mw.key, mw.paidAI(plan.FeatureTailor), contract)
 	// Reading a letter takes a key like every other tailoring read: it calls no model and
 	// spends nothing, so a scripted client may have it. Writing one is cookie-only because it
 	// spends a daily allowance, and an allowance a key could drain is one the account holder
@@ -226,7 +235,7 @@ func (h *cvHandlers) register(api fiber.Router, mw middleware, contract fiber.Ha
 	// session, which is not a hole: a session is the account holder's own, and its turn is
 	// metered before this one is.
 	api.Get("/me/cvs/:id/cover-letter/evidence", mw.key, contract)
-	api.Put("/me/cvs/:id/cover-letter/evidence", mw.cookie, contract)
+	api.Put("/me/cvs/:id/cover-letter/evidence", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	api.Get("/me/cvs/:id/cover-letter", mw.key, contract)
 	api.Post("/me/cvs/:id/cover-letter", mw.cookie, mw.paidAI(plan.FeatureCoverLetter), contract)
 	// The streaming twin of that POST, and what the workspace actually calls. The chain is
@@ -243,18 +252,21 @@ func (h *cvHandlers) register(api fiber.Router, mw middleware, contract fiber.Ha
 	// The history of what changed the CV, and the two ways to undo an entry: on its own, or
 	// as the run it belonged to. Cookie-only for the same reason as every other mutation —
 	// the browser is where the candidate is watching this happen, and the tailoring agent
-	// must not be able to undo the work it is being measured on.
+	// must not be able to undo the work it is being measured on. Undoing is a workspace
+	// write, so it is Pro-only like the rest.
 	api.Get("/me/cvs/:id/revisions", mw.cookie, contract)
-	api.Post("/me/cvs/:id/revisions/:rid/undo", mw.cookie, contract)
-	api.Post("/me/cvs/:id/revisions/batch/:bid/undo", mw.cookie, contract)
+	api.Post("/me/cvs/:id/revisions/:rid/undo", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
+	api.Post("/me/cvs/:id/revisions/batch/:bid/undo", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	// What tailoring did to the CV's ATS readiness. Cookie-only, and deliberately so: the
 	// tailoring agent authenticates with a CLI credential, so this gate is what keeps the
-	// score out of the reach of the thing being measured.
-	api.Get("/me/cvs/:id/ats-delta", mw.cookie, contract)
+	// score out of the reach of the thing being measured. The score itself is a Pro
+	// tailoring artifact, so a free caller gets the 402 rather than the number.
+	api.Get("/me/cvs/:id/ats-delta", mw.cookie, mw.paidAI(plan.FeatureTailor), contract)
 	// How well the tailored CV matches the vacancy it was written for. Cookie-only for the
 	// same reason as the delta: the tailoring agent authenticates with a CLI credential, and
 	// this gate is what keeps the score out of the reach of the thing being measured.
-	api.Get("/me/cvs/:id/job-match", mw.cookie, contract)
+	// The match percent is Pro-only (FeatureFit), so a free caller gets the 402.
+	api.Get("/me/cvs/:id/job-match", mw.cookie, mw.paidAI(plan.FeatureFit), contract)
 }
 
 const maxCVTitleRunes = 200

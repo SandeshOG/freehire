@@ -2,6 +2,8 @@
   import { page } from '$app/state';
   import { resolvePathname } from '#lib/pathname.js';
   import { currentUser } from '#lib/auth.svelte.js';
+  import { planStore } from '#lib/plan.svelte.js';
+  import { Lock } from '@lucide/svelte';
   import { activeSection, workspaceFor, workspaceNav } from '#lib/accountNav.js';
   import { accountNavIcons, workspaceIcons } from '#lib/accountNavIcons.js';
   import { locale } from '#lib/i18n/currentLocale.svelte.js';
@@ -26,6 +28,13 @@
   const s = $derived(t(messages, locale()));
   const path = $derived(page.url.pathname);
   const compact = $derived(iconOnly || variant === 'rail');
+
+  // The plan, for the Pro-only entries' lock: loaded once, shared with the match
+  // and CV locks. A lock renders only once the plan settles, so a Pro viewer never
+  // flashes one.
+  $effect(() => {
+    if (currentUser()) void planStore.ensureLoaded();
+  });
 
   const workspaceId = $derived(workspaceFor(path));
   const groups = $derived(
@@ -88,6 +97,11 @@
         <span class="sr-only">{label}</span>
       {:else}
         {label}
+        <!-- Pro-only entry, locked for a free viewer: the entry stays visible (the
+             page itself carries the upsell), the lock is the one quiet mark. -->
+        {#if 'proOnly' in item && item.proOnly && planStore.loaded && !planStore.isPro}
+          <Lock class="ml-auto size-3.5 shrink-0" />
+        {/if}
       {/if}
     </a>
     <!-- eslint-enable svelte/no-navigation-without-resolve -->

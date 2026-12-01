@@ -2,8 +2,10 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { FileText, Download, Trash2, ArrowRight, Copy, Pencil } from '@lucide/svelte';
+  import { FileText, Download, Trash2, ArrowRight, Copy, Pencil, Lock } from '@lucide/svelte';
   import { api, ApiError } from '#lib/api.js';
+  import { planStore } from '#lib/plan.svelte.js';
+  import ProCheckoutButton from '../ProCheckoutButton.svelte';
   import { companyLogoUrl } from '#lib/logo.js';
   import { ConfirmDialog, EntityLogo } from '#lib/ui/index.js';
   import { openCvIntake } from '#lib/cvIntakeDialog.svelte.js';
@@ -20,7 +22,7 @@
   // resuming its agent session); the PDF, duplicate and delete actions sit on the card without
   // triggering the open.
 
-  let status = $state<'loading' | 'error' | 'ready'>('loading');
+  let status = $state<'loading' | 'error' | 'ready' | 'locked'>('loading');
   // `listError` is the tailored list failing to load and stays while it is failed; `error` is the
   // outcome of an action (duplicate, delete) and is cleared by the next success.
   let listError = $state<string | null>(null);
@@ -36,7 +38,15 @@
 
   const s = $derived(t(messages, locale()));
 
-  onMount(load);
+  // The CV workspace is Pro-only: a free caller gets the 402 on every write, PDF
+  // and score, so the page checks the plan first and shows the locked panel instead
+  // of lists it cannot act on. The plan load keeps the `loading` state, so a free
+  // viewer never flashes the lists on the way to the lock.
+  onMount(async () => {
+    await planStore.ensureLoaded();
+    if (planStore.isPro) load();
+    else status = 'locked';
+  });
 
   async function load() {
     status = 'loading';
@@ -143,6 +153,19 @@
     <p class="text-muted-foreground">{s.loading}</p>
   {/if}
 
+  {#if status === 'locked'}
+    <!-- Pro-locked state: the workspace is Pro-only, so a free viewer sees one panel
+         with the upgrade — no lists, no actions, nothing to 402 on. -->
+    <div class="rounded-lg border border-dashed border-border p-8 text-center sm:p-10">
+      <Lock class="mx-auto h-8 w-8 text-muted-foreground" />
+      <p class="mt-3 font-medium">{s.locked.title}</p>
+      <p class="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{s.locked.body}</p>
+      <div class="mt-6 flex justify-center">
+        <ProCheckoutButton price={null} />
+      </div>
+      <p class="mt-3 text-sm text-muted-foreground">Part of Pro</p>
+    </div>
+  {:else}
   <section class="space-y-3" aria-labelledby="base-cvs-heading">
     <div>
       <h2 id="base-cvs-heading" class="text-base font-semibold">{s.base.heading}</h2>
@@ -355,6 +378,7 @@
         </li>
       {/each}
     </ul>
+  {/if}
   {/if}
 </div>
 

@@ -20,10 +20,11 @@ vi.mock('#lib/auth.svelte.js', () => ({
   currentUser: () => (session.get('id') == null ? null : { id: session.get('id') }),
 }));
 vi.mock('#lib/analytics.js', () => ({ track() {} }));
-const { searchJobs, saved, profileStore } = vi.hoisted(() => ({
+const { searchJobs, saved, profileStore, myPlan } = vi.hoisted(() => ({
   profileStore: { profile: null as { skills: string[] } | null, loaded: true, ensureLoaded() {} },
   searchJobs: vi.fn(),
   saved: { items: [], ensureLoaded: vi.fn(), update: vi.fn() },
+  myPlan: vi.fn(),
 }));
 vi.mock('#lib/profile.svelte.js', () => ({ profileStore }));
 vi.mock('#lib/savedSearches.svelte.js', () => ({ savedSearches: saved }));
@@ -31,6 +32,8 @@ vi.mock('#lib/api.js', () => ({
   ApiError: class extends Error {},
   api: {
     searchJobs,
+    myPlan,
+    recentJobsFeedUrl: () => '/api/v1/feed/recent',
     facetCounts: async () => ({ total: 0, facets: {} }),
     listViewedSlugs: async () => [],
     listSavedSlugs: async () => [],
@@ -43,11 +46,27 @@ vi.mock('./filters/FilterModal.svelte', () => ({ default() {} }));
 vi.mock('./onboarding/OnboardingBanner.svelte', () => ({ default() {} }));
 vi.mock('./onboarding/OnboardingAlertBanner.svelte', () => ({ default() {} }));
 
+// JobsView opens a live-feed EventSource on mount for standalone views; the test
+// env has no EventSource, so a stub that never emits keeps the mount from throwing.
+// The feed itself is not under test here — only that the list mounts.
+class StubEventSource {
+  constructor(_url: string) {}
+  addEventListener() {}
+  removeEventListener() {}
+  close() {}
+}
+if (typeof globalThis.EventSource === 'undefined') {
+  globalThis.EventSource = StubEventSource as unknown as typeof EventSource;
+}
+
 beforeEach(() => {
   session.set('id', null);
   profileStore.profile = null;
   searchJobs.mockReset().mockResolvedValue({ items: [], total: 0, hasMore: false });
   saved.ensureLoaded.mockReset().mockResolvedValue(undefined);
+  // Free by default: the Pro-only feed (and the match slider) stay off, matching
+  // the reader these tests had before the plan entered the view.
+  myPlan.mockReset().mockResolvedValue({ plan: 'free', pro_until: null });
   localStorage.clear();
 });
 
@@ -63,19 +82,26 @@ function mountList(params: string, scope = {}) {
 describe('minimum skill match from the URL or a saved search', () => {
   const hint = 'Sort by best match';
 
-  it('offers the match sort, with a removable chip, for a reader with skills', () => {
+  // The min-match slider filters on the client-computed match, which is Pro-only:
+  // these tests run as a Pro reader, and await the plan load — the slider appears
+  // once the plan settles, never on first paint.
+  beforeEach(() => {
+    myPlan.mockResolvedValue({ plan: 'pro', pro_until: null });
+  });
+
+  it('offers the match sort, with a removable chip, for a reader with skills', async () => {
     session.set('id', 7);
     profileStore.profile = { skills: ['go'] };
     mountList('min_skill_match=70');
-    expect(screen.getByRole('button', { name: hint })).toBeTruthy();
-    expect(screen.getByText('70%+')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: hint })).toBeTruthy();
+    expect(await screen.findByText('70%+')).toBeTruthy();
   });
 
-  it('stops offering it once the feed is sorted by match', () => {
+  it('stops offering it once the feed is sorted by match', async () => {
     session.set('id', 7);
     profileStore.profile = { skills: ['go'] };
     mountList('min_skill_match=70&sort=match');
-    expect(screen.queryByRole('button', { name: hint })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: hint })).toBeNull());
   });
 
   const lowJob = (n: number) =>
@@ -86,9 +112,17 @@ describe('minimum skill match from the URL or a saved search', () => {
       skills: ['go', 'kafka', 'aws', 'spark'],
     }) as unknown as Job;
 
-  it('shows the server page as served under best match, with a lower-bound total', () => {
+  it('shows the server page as served under best match, with a lower-bound total', async () => {
     session.set('id', 7);
     profileStore.profile = { skills: ['go'] };
+    // The Pro tab switch reloads the page once the plan settles; serve the same
+    // server page back, so the assertion sees the served page, not the reload.
+    searchJobs.mockResolvedValue({
+      items: [lowJob(1)],
+      total: 41,
+      hasMore: true,
+      totalIsLowerBound: true,
+    });
     render(JobsView, {
       initial: { items: [lowJob(1)], total: 41, hasMore: true, totalIsLowerBound: true },
       initialParams: 'min_skill_match=70&sort=match',
@@ -96,10 +130,10 @@ describe('minimum skill match from the URL or a saved search', () => {
       scope: {},
     });
     expect(screen.getByText(/Low match 1/)).toBeTruthy();
-    expect(screen.getAllByTitle('At least 41 jobs').length).toBeGreaterThan(0);
+    expect((await screen.findAllByTitle('At least 41 jobs')).length).toBeGreaterThan(0);
   });
 
-  it('still trims the page in the browser under any other ordering', () => {
+  it('still trims the page in the browser under any other ordering', async () => {
     session.set('id', 7);
     profileStore.profile = { skills: ['go'] };
     render(JobsView, {
@@ -108,7 +142,7 @@ describe('minimum skill match from the URL or a saved search', () => {
       currentPage: 1,
       scope: {},
     });
-    expect(screen.queryByText(/Low match 1/)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(/Low match 1/)).toBeNull());
   });
 
   it('is restored by applying a saved set, and reset by clearing', () => {

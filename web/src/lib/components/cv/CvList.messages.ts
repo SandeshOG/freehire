@@ -8,6 +8,10 @@ export const messages = defineMessages(
   {
     heading: 'Tailored CVs',
     loadFailed: 'Could not load your CVs.',
+    locked: {
+      title: 'Tailor CV is part of Pro',
+      body: 'Upgrade to Pro to tailor your CV to any job, see your match, and download the PDF.',
+    },
     deleteFailed: 'Could not delete this CV.',
     deleted: 'CV deleted',
     loading: 'Loading…',
@@ -57,6 +61,10 @@ export const messages = defineMessages(
     ru: {
       heading: 'Адаптированные резюме',
       loadFailed: 'Не удалось загрузить ваши резюме.',
+      locked: {
+        title: 'Адаптация резюме — часть Pro',
+        body: 'Перейдите на Pro, чтобы адаптировать резюме под любую вакансию, видеть совпадение и скачивать PDF.',
+      },
       deleteFailed: 'Не удалось удалить это резюме.',
       deleted: 'Резюме удалено',
       loading: 'Загрузка…',

@@ -12,6 +12,7 @@
   import { cardTags, cardTagsFromCard } from '#lib/enrichment.js';
   import { computeClientMatch, resolveMatchState } from '#lib/jobMatch.js';
   import { profileStore } from '#lib/profile.svelte.js';
+  import { planStore } from '#lib/plan.svelte.js';
   import { foreignContentLang } from '#lib/seo.js';
   import { EntityLogo } from '#lib/ui/index.js';
   import { locale } from '#lib/i18n/currentLocale.svelte.js';
@@ -147,9 +148,14 @@
   // Card-level profile match, computed entirely in the browser (no per-card request):
   // the exact overlap between this job's skills and the signed-in viewer's profile
   // skills. The job is server-rendered; only the profile hydrates client-side, loaded
-  // once and deduped across every card by the store (SSR-safe no-op for guests).
+  // once and deduped across every card by the store (SSR-safe no-op for guests). The
+  // plan loads the same way: the match percent is Pro-only, so the state stays
+  // `loading` until both settle and a free viewer never flashes a percent.
   $effect(() => {
-    if (isAuthenticated()) profileStore.ensureLoaded();
+    if (isAuthenticated()) {
+      profileStore.ensureLoaded();
+      void planStore.ensureLoaded();
+    }
   });
   const profileSkills = $derived(profileStore.profile?.skills ?? []);
   const matchState = $derived(
@@ -158,6 +164,7 @@
       authenticated: isAuthenticated(),
       profileLoaded: profileStore.loaded,
       profileSkills,
+      planPro: planStore.loaded ? planStore.isPro : null,
     }),
   );
   // The viewer's skills as a lowercase set, only when there's a real match to show —
@@ -166,16 +173,23 @@
   const haveSet = $derived(matchState === 'ready' ? new Set(profileSkills.map((s) => s.toLowerCase())) : null);
   const match = $derived(matchState === 'ready' ? (clientMatch ?? computeClientMatch(skills, profileSkills)) : null);
 
-  // A viewer with no match to show — signed out, or signed in with no skills. It used to
-  // drive a blurred strip and tinted chips on every card; a feed of blurred grey read as a
-  // page that failed to load, so the card now shows neutral chips and one quiet invitation
-  // in its action row. The blurred figures stay on the job's own page.
-  const teaser = $derived((matchState === 'guest' || matchState === 'no-profile') && skills.length > 0);
+  // A viewer with no match to show — signed out, signed in with no skills, or signed
+  // in on the free plan (the match percent is Pro-only). It used to drive a blurred
+  // strip and tinted chips on every card; a feed of blurred grey read as a page that
+  // failed to load, so the card now shows neutral chips and one quiet invitation in
+  // its action row. The blurred figures stay on the job's own page.
+  const teaser = $derived(
+    (matchState === 'guest' || matchState === 'no-profile' || matchState === 'pro-locked') && skills.length > 0,
+  );
 
   // One copy of the invitation, shared by the compact card's line and the normal card's
   // action-row button — so the two can't drift into different wording.
   const matchInvite = $derived(
-    matchState === 'guest' ? 'Sign in to see your match' : 'Upload your CV to see your match',
+    matchState === 'guest'
+      ? 'Sign in to see your match'
+      : matchState === 'pro-locked'
+        ? 'Upgrade to Pro to see your match'
+        : 'Upload your CV to see your match',
   );
 
   // Whether the signed-in user has saved this job, read from the shared saved set
@@ -396,7 +410,7 @@
     {#if teaser && compact}
       <!-- The compact card has no action row, so its invitation stays a caption. -->
       <div class="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-        {#if matchState === 'guest'}
+        {#if matchState === 'guest' || matchState === 'pro-locked'}
           <Lock class="size-3.5 shrink-0" aria-hidden="true" />
         {:else}
           <FileText class="size-3.5 shrink-0" aria-hidden="true" />

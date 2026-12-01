@@ -382,7 +382,7 @@ describe('JobRow badge evidence', () => {
   it('keeps employer publication evidence on the stretched link', () => {
     const view = render(JobRow, { job: { ...job, direct_apply: true, url: '' } });
     expect(view.container.querySelector('h3 a')?.getAttribute('title')).toContain(
-      'Published by the employer on freehire',
+      'Published by the employer on CareerSpark',
     );
   });
 

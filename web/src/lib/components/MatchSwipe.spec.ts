@@ -372,7 +372,7 @@ describe('MatchSwipe', () => {
 
     it('direct apply links to the job page and writes nothing', async () => {
       await open({ direct_apply: true });
-      const link = screen.getByLabelText('Apply to A Job on freehire (opens in a new tab)') as HTMLAnchorElement;
+      const link = screen.getByLabelText('Apply to A Job on CareerSpark (opens in a new tab)') as HTMLAnchorElement;
       expect(link.getAttribute('href')).toBe('/jobs/a-job');
       await fireEvent.click(link);
       expect(markJobApplied).not.toHaveBeenCalled();

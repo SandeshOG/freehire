@@ -83,13 +83,18 @@ type gatedRoute struct {
 	feature      plan.Feature
 }
 
-// gatedRoutes is every user-initiated model call this API serves. Adding a route that
-// calls a model means adding it here — and mounting mw.paidAI on it, or the first test
+// gatedRoutes is every user-initiated model call this API serves, plus the Pro-only
+// CV workspace and match scores (CareerSpark: the whole CV flow — authoring, PDF,
+// ATS delta, job match, tailoring context — and the per-job/ad-hoc match percent are
+// Pro-only). Adding a route that calls a model, writes a CV, renders a PDF or returns
+// a match score means adding it here — and mounting mw.paidAI on it, or the first test
 // below fails.
 var gatedRoutes = []gatedRoute{
 	{fiber.MethodPost, "/api/v1/jobs/some-job/referral-message/stream", plan.FeatureCoverLetter},
 	{fiber.MethodPost, "/api/v1/jobs/some-job/match-analysis", plan.FeatureFit},
 	{fiber.MethodGet, "/api/v1/jobs/some-job/match-analysis/stream", plan.FeatureFit},
+	{fiber.MethodGet, "/api/v1/jobs/some-job/match", plan.FeatureFit},
+	{fiber.MethodPost, "/api/v1/me/match-text", plan.FeatureFit},
 	{fiber.MethodPost, "/api/v1/assistant/sessions/00000000-0000-0000-0000-000000000001/messages", plan.FeatureAssistant},
 	{fiber.MethodPost, "/api/v1/assistant/sessions/00000000-0000-0000-0000-000000000001/retry", plan.FeatureAssistant},
 	{fiber.MethodPost, "/api/v1/assistant/sessions/00000000-0000-0000-0000-000000000001/opening", plan.FeatureAssistant},
@@ -107,22 +112,42 @@ var gatedRoutes = []gatedRoute{
 	{fiber.MethodPost, "/api/v1/me/tracking/some-job/mail-recall", unmeteredAI},
 	{fiber.MethodPost, "/api/v1/me/emails/4821/reply-draft", plan.FeatureMailReply},
 	{fiber.MethodPost, "/api/v1/me/autofill/run", unmeteredAI},
+	// CV workspace writes + PDF + scores (CareerSpark Pro-only).
+	{fiber.MethodPost, "/api/v1/me/cvs", plan.FeatureTailor},
+	{fiber.MethodPut, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001", plan.FeatureTailor},
+	{fiber.MethodPatch, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001", plan.FeatureTailor},
+	{fiber.MethodDelete, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001", plan.FeatureTailor},
+	{fiber.MethodPost, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/duplicate", plan.FeatureTailor},
+	{fiber.MethodPut, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/template", plan.FeatureTailor},
+	{fiber.MethodPut, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/tracer-links", plan.FeatureTailor},
+	{fiber.MethodPost, "/api/v1/me/cvs/base/reseed", plan.FeatureTailor},
+	{fiber.MethodPost, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/reseed", plan.FeatureTailor},
+	{fiber.MethodPut, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/session", plan.FeatureTailor},
+	{fiber.MethodPost, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/revisions/00000000-0000-0000-0000-000000000001/undo", plan.FeatureTailor},
+	{fiber.MethodPost, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/revisions/batch/00000000-0000-0000-0000-000000000001/undo", plan.FeatureTailor},
+	{fiber.MethodPut, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/cover-letter/evidence", plan.FeatureTailor},
+	{fiber.MethodPut, "/api/v1/me/cv-appearance-defaults", plan.FeatureTailor},
+	{fiber.MethodGet, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/pdf", plan.FeatureTailor},
+	{fiber.MethodGet, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/tailor-context", plan.FeatureTailor},
+	{fiber.MethodGet, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/ats-delta", plan.FeatureTailor},
+	{fiber.MethodGet, "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/job-match", plan.FeatureFit},
 }
 
 // openRoutes read a cached AI result, compute something deterministic, or make one of the
 // model calls every account gets (plan.WithFreeAI) — the CV parse, the onboarding CV read
 // (signed in or not) and the search interpretation. They must stay reachable to free, so
 // the gate must never even be asked.
+//
+// The per-job match and the tailoring context are NOT here: both return a match score,
+// and the match percent is Pro-only, so they live in gatedRoutes above.
 var openRoutes = []gatedRoute{
 	{method: fiber.MethodGet, path: "/api/v1/jobs/some-job/match-analysis"},
-	{method: fiber.MethodGet, path: "/api/v1/jobs/some-job/match"},
 	{method: fiber.MethodGet, path: "/api/v1/me/profile/ats-report"},
 	{method: fiber.MethodGet, path: "/api/v1/me/resume"},
 	{method: fiber.MethodPut, path: "/api/v1/me/resume"},
 	{method: fiber.MethodPost, path: "/api/v1/me/resume/extract"},
 	{method: fiber.MethodPost, path: "/api/v1/me/resume/retry-extract"},
 	{method: fiber.MethodGet, path: "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/cover-letter"},
-	{method: fiber.MethodGet, path: "/api/v1/me/cvs/00000000-0000-0000-0000-000000000001/tailor-context"},
 	{method: fiber.MethodPost, path: "/api/v1/cv/roast"},
 	{method: fiber.MethodPost, path: "/api/v1/onboarding/cv"},
 	{method: fiber.MethodPost, path: "/api/v1/search/interpret"},

@@ -16,6 +16,7 @@
     missingChipClass,
   } from '#lib/jobMatch.js';
   import { profileStore } from '#lib/profile.svelte.js';
+  import { planStore } from '#lib/plan.svelte.js';
   import { syncProfileAlert } from '#lib/profileAlertSync.js';
   import type { Job, JobMatchResult, MatchAnalysisResponse } from '#lib/types.js';
   import { Button } from '#lib/ui/index.js';
@@ -34,10 +35,14 @@
   // but never by `state`, so setting it can't re-trigger the fetch effect below.
   let match = $state.raw<JobMatchResult | null>(null);
 
-  // One-time profile load for signed-in viewers (SSR-safe no-op otherwise); the
-  // block resolves to `loading` until it settles so the CTA doesn't flash.
+  // One-time profile + plan load for signed-in viewers (SSR-safe no-op otherwise); the
+  // block resolves to `loading` until both settle so the CTA doesn't flash — and a free
+  // viewer never flashes a percent on the way to the locked state.
   $effect(() => {
-    if (isAuthenticated()) profileStore.ensureLoaded();
+    if (isAuthenticated()) {
+      profileStore.ensureLoaded();
+      void planStore.ensureLoaded();
+    }
   });
 
   // Top-level `skills` is the served dictionary facet; absent on a non-tech posting.
@@ -49,6 +54,7 @@
       authenticated: isAuthenticated(),
       profileLoaded: profileStore.loaded,
       profileSkills: profileStore.profile?.skills,
+      planPro: planStore.loaded ? planStore.isPro : null,
     }),
   );
 
@@ -329,6 +335,16 @@
         </span>
         <Button variant="outline" size="sm" href={profileHref}>Upload CV</Button>
       {/if}
+    </div>
+  {:else if blockState === 'pro-locked'}
+    <!-- Pro-locked state: the match percent is Pro-only, so a signed-in free viewer
+         sees the same one-line shape as the other locked states — no score, no
+         request — with the upgrade that unlocks it. -->
+    <div class="flex items-center justify-between gap-2">
+      <span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Lock class="size-3.5 shrink-0" />Upgrade to Pro to see your match
+      </span>
+      <Button variant="outline" size="sm" href={resolve('/pricing')}>Upgrade to Pro</Button>
     </div>
   {:else if blockState === 'ready' && view}
     <!-- Real match: percent + two-colour bar + three skill groups. -->

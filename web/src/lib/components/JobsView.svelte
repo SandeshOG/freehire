@@ -168,6 +168,34 @@
     });
   });
 
+  // Pro-only feed: an active Pro caller sees only the Pro feed (Free tab
+  // hidden); on expiry or sign-out it reverts. myPlan is the one flag that
+  // drives it — no new API. The re-fetch a plan change needs lives in the
+  // tab-sync effect below, where the final tab is decided. Declared here, ahead
+  // of that effect and the min-match slider below, so neither reads it before
+  // it exists.
+  let isPro = $state(false);
+  $effect(() => {
+    if (!standalone || !isAuthenticated()) {
+      isPro = false;
+      return;
+    }
+    let cancelled = false;
+    api
+      .myPlan()
+      .then((plan) => {
+        if (cancelled) return;
+        isPro =
+          plan.plan === 'pro' && (!plan.pro_until || new Date(plan.pro_until).getTime() > Date.now());
+      })
+      .catch(() => {
+        if (!cancelled) isPro = false;
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
+
   // The URL is the tab's truth (?feed=pro), so back/forward and shared links land
   // on the right tab. An active Pro caller never sees the Free tab at all.
   // The rows are re-fetched here — not in the myPlan callback — because this is
@@ -236,7 +264,11 @@
   // explain an empty list.
   const formerEmployersApplied = $derived(standalone && isAuthenticated() && filters.applied.formerEmployers);
   const watchlistApplied = $derived(standalone && isAuthenticated() && filters.applied.watchlist);
-  const matchFilterAvailable = $derived(isAuthenticated() && profileStore.loaded && profileSkills.length > 0);
+  // The min-match slider filters on the client-computed match, which is a Pro-only
+  // score — it is available only to a signed-in Pro viewer with profile skills.
+  const matchFilterAvailable = $derived(
+    isAuthenticated() && isPro && profileStore.loaded && profileSkills.length > 0,
+  );
   // Ignored the moment the slider would disappear (sign-out, profile cleared, or a
   // shared link opened by someone without a profile) so it can't silently keep hiding
   // jobs with no control left to reset it.
@@ -386,32 +418,6 @@
   // Either feed renders what the server sent — masked rows blurred, full rows
   // normal — so the tabs differ by which feed was fetched, not by filtering.
   const proJobs = $derived(visibleJobs.filter((job) => isMaskedJob(job)));
-
-  // Pro-only feed: an active Pro caller sees only the Pro feed (Free tab
-  // hidden); on expiry or sign-out it reverts. myPlan is the one flag that
-  // drives it — no new API. The re-fetch a plan change needs lives in the
-  // tab-sync effect above, where the final tab is decided.
-  let isPro = $state(false);
-  $effect(() => {
-    if (!standalone || !isAuthenticated()) {
-      isPro = false;
-      return;
-    }
-    let cancelled = false;
-    api
-      .myPlan()
-      .then((plan) => {
-        if (cancelled) return;
-        isPro =
-          plan.plan === 'pro' && (!plan.pro_until || new Date(plan.pro_until).getTime() > Date.now());
-      })
-      .catch(() => {
-        if (!cancelled) isPro = false;
-      });
-    return () => {
-      cancelled = true;
-    };
-  });
 
   // Free-apply credits pill: the server enforces the 3/day quota; this is only
   // the display count, re-read whenever an /apply click spends one.

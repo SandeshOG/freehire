@@ -39,21 +39,27 @@ export const missingChipClass = `${CHIP_BASE} border-border bg-transparent text-
 
 /** Which state the match block renders. `loading` is the brief window while an
  *  authenticated viewer's profile is still being fetched — shown before we know
- *  whether it is `no-profile` or `ready`, so the CTA doesn't flash. */
-export type MatchState = 'no-skills' | 'guest' | 'loading' | 'no-profile' | 'ready';
+ *  whether it is `no-profile` or `ready`, so the CTA doesn't flash. `pro-locked`
+ *  is the same shape for a signed-in viewer whose plan is free: the match percent
+ *  is Pro-only, so the block shows the locked state and never the score. */
+export type MatchState = 'no-skills' | 'guest' | 'loading' | 'no-profile' | 'pro-locked' | 'ready';
 
 /** Resolve the block state from what the page already knows. `no-skills` wins over
- *  everything (nothing personal to show), then the auth gate, then the profile gate. */
+ *  everything (nothing personal to show), then the auth gate, then the profile gate,
+ *  then the plan gate. `planPro` is null while the plan is still loading — the block
+ *  stays `loading` rather than flashing a percent on the way to the locked state. */
 export function resolveMatchState(input: {
   jobSkills: string[];
   authenticated: boolean;
   profileLoaded: boolean;
   profileSkills: string[] | null | undefined;
+  planPro: boolean | null;
 }): MatchState {
   if (input.jobSkills.length === 0) return 'no-skills';
   if (!input.authenticated) return 'guest';
-  if (!input.profileLoaded) return 'loading';
+  if (!input.profileLoaded || input.planPro === null) return 'loading';
   if (!input.profileSkills || input.profileSkills.length === 0) return 'no-profile';
+  if (!input.planPro) return 'pro-locked';
   return 'ready';
 }
 

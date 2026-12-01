@@ -10,7 +10,7 @@ import {
 import sharedCases from './fixtures/skillMatchPercent.json';
 
 describe('resolveMatchState', () => {
-  const base = { jobSkills: ['go'], authenticated: true, profileLoaded: true, profileSkills: ['go'] };
+  const base = { jobSkills: ['go'], authenticated: true, profileLoaded: true, profileSkills: ['go'], planPro: true as boolean | null };
 
   it('is "no-skills" when the job has no recognised skills (regardless of auth)', () => {
     expect(resolveMatchState({ ...base, jobSkills: [] })).toBe('no-skills');
@@ -25,9 +25,17 @@ describe('resolveMatchState', () => {
     expect(resolveMatchState({ ...base, profileLoaded: false, profileSkills: null })).toBe('loading');
   });
 
+  it('is "loading" when authenticated with a profile but the plan has not loaded yet', () => {
+    expect(resolveMatchState({ ...base, planPro: null })).toBe('loading');
+  });
+
   it('is "no-profile" when authenticated, loaded, but no profile skills', () => {
     expect(resolveMatchState({ ...base, profileSkills: null })).toBe('no-profile');
     expect(resolveMatchState({ ...base, profileSkills: [] })).toBe('no-profile');
+  });
+
+  it('is "pro-locked" when authenticated with a profile but on the free plan', () => {
+    expect(resolveMatchState({ ...base, planPro: false })).toBe('pro-locked');
   });
 
   it('is "ready" when authenticated with a non-empty profile and a skilled job', () => {

@@ -19,7 +19,8 @@ const { listCvs, listBaseCvs, listCvTemplates, duplicateCv, deleteCv, reseedBase
 vi.mock('$app/navigation', () => ({ goto }));
 vi.mock('$app/state', () => ({ page: { data: {}, url: new URL('http://localhost/my/cvs') } }));
 vi.mock('$app/paths', () => ({
-  resolve: (route: string, params: Record<string, string>) => route.replace('[id]', params.id ?? ''),
+  // ProCheckoutButton resolves '/pricing' with no params; the CV links pass [id].
+  resolve: (route: string, params?: Record<string, string>) => route.replace('[id]', params?.id ?? ''),
 }));
 vi.mock('#lib/cvIntakeDialog.svelte.js', () => ({ openCvIntake }));
 vi.mock('#lib/api.js', () => ({
@@ -34,6 +35,15 @@ vi.mock('#lib/api.js', () => ({
   },
   ApiError: class extends Error {},
 }));
+
+// The CV workspace is Pro-only: Pro by default, so the existing tests keep seeing
+// the lists; the locked test below flips isPro.
+const planStoreMock = vi.hoisted(() => ({
+  loaded: true,
+  isPro: true,
+  ensureLoaded: vi.fn(),
+}));
+vi.mock('#lib/plan.svelte.js', () => ({ planStore: planStoreMock }));
 
 import CvList from './CvList.svelte';
 
@@ -50,11 +60,19 @@ const base = (id: string, title: string, isDefault = false): CvBaseItem => ({
 beforeEach(() => {
   for (const m of [listCvs, listBaseCvs, listCvTemplates, duplicateCv, deleteCv, reseedBaseCv, goto, openCvIntake])
     m.mockReset();
+  planStoreMock.isPro = true;
   listCvs.mockResolvedValue([]);
   listCvTemplates.mockResolvedValue([{ id: 'classic-ats', label: 'Classic ATS' }]);
 });
 
 describe('CvList base CVs', () => {
+  it('shows the Pro lock and loads nothing for a free viewer', async () => {
+    planStoreMock.isPro = false;
+    render(CvList);
+    expect(await screen.findByText('Tailor CV is part of Pro')).toBeTruthy();
+    expect(listCvs).not.toHaveBeenCalled();
+    expect(listBaseCvs).not.toHaveBeenCalled();
+  });
   it('renders a card per base with its actions and the default badge', async () => {
     listBaseCvs.mockResolvedValue([base('a', 'Backend', true), base('b', 'Data')]);
     render(CvList);

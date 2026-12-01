@@ -41,7 +41,16 @@ const profileStoreMock = vi.hoisted(() => ({
   unavoidSkill,
 }));
 
+// The match percent is Pro-only: signed-in by default, so the existing tests keep
+// seeing the score; the locked test below flips isPro.
+const planStoreMock = vi.hoisted(() => ({
+  loaded: true,
+  isPro: true,
+  ensureLoaded: vi.fn(),
+}));
+
 vi.mock('#lib/profile.svelte.js', () => ({ profileStore: profileStoreMock }));
+vi.mock('#lib/plan.svelte.js', () => ({ planStore: planStoreMock }));
 vi.mock('#lib/auth.svelte.js', () => ({ isAuthenticated: () => authState.signedIn }));
 vi.mock('#lib/api.js', () => ({ api: { getJobMatch, getMatchAnalysis } }));
 vi.mock('#lib/profileAlertSync.js', () => ({ syncProfileAlert }));
@@ -80,6 +89,7 @@ const matchResult: JobMatchResult = {
 beforeEach(() => {
   authState.signedIn = true;
   profileStoreMock.profile = { skills: ['go'], excluded_skills: [] };
+  planStoreMock.isPro = true;
   addSkill.mockReset().mockResolvedValue(undefined);
   removeSkill.mockReset().mockResolvedValue(undefined);
   avoidSkill.mockReset().mockResolvedValue(undefined);
@@ -176,6 +186,17 @@ describe('JobMatch', () => {
 
     expect(screen.queryByLabelText(/fit analysis/i)).toBeNull();
     expect(screen.queryByText('74%')).toBeNull();
+  });
+
+  // The match percent is Pro-only: a signed-in free viewer sees the locked state and
+  // the client never asks for the score — a 402 the page would have to swallow.
+  it('shows the Pro lock and never fetches the match for a free viewer', async () => {
+    planStoreMock.isPro = false;
+    render(JobMatch, { props: { job, matchAnalysis: null } });
+
+    expect(await screen.findByText('Upgrade to Pro to see your match')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Upgrade to Pro' }).getAttribute('href')).toBe('/pricing');
+    expect(getJobMatch).not.toHaveBeenCalled();
   });
 
   it('calls syncProfileAlert again after undoing a claim', async () => {

@@ -12,8 +12,9 @@
 #     MEILI_* are unset, so the API builds the FTS searcher instead.
 #   - NO s3mock: CV/resume storage points at Oracle Object Storage (S3_* in .env).
 #     Leave S3_* empty and uploads degrade to in-request extraction (no persistence).
-#   - NO LLM / embeddings / email sending: LLM_* and SES_* are unset on purpose.
-#     Those features degrade gracefully; nothing is deleted, just unconfigured.
+#   - LLM is ON (CV tailor / match): LLM_* pass through from .env (Gemini
+#     primary, Groq fallback). Empty = LLM off; the features degrade gracefully.
+#   - NO embeddings / email sending: SES_* are unset on purpose.
 #   - India-only + paywall: CAREERSPARK_INDIA_ONLY=1, Razorpay keys in .env.
 #   - Hourly ingest is a HOST cron job, not a compose service: see
 #     scripts/run-ingest-hourly.sh (DEPLOY.md §4). cmd/ingest-scheduler runs
@@ -93,12 +94,23 @@ services:
       #   openssl rand -hex 32
       JWT_SECRET: "${JWT_SECRET:?set JWT_SECRET in .env}"
       FRONTEND_ORIGIN: "${FRONTEND_ORIGIN:-http://130.210.79.134}"
+      # The app validates COOKIE_SECURE=true when FRONTEND_ORIGIN is https://;
+      # without it the container exits (invalid configuration). Default true:
+      # the live site is HTTPS.
+      COOKIE_SECURE: "${COOKIE_SECURE:-true}"
       # Google login only. Other providers stay unset (disabled, no button).
       OAUTH_GOOGLE_CLIENT_ID: "${OAUTH_GOOGLE_CLIENT_ID:-}"
       OAUTH_GOOGLE_CLIENT_SECRET: "${OAUTH_GOOGLE_CLIENT_SECRET:-}"
-      # Deliberately unset: no Meilisearch, no LLM, no email sending.
+      # LLM (CV tailor / match): Gemini primary, Groq fallback — all six from
+      # .env; empty = LLM off. Never put real keys in this file.
+      LLM_BASE_URL: "${LLM_BASE_URL:-}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
+      LLM_FALLBACK_BASE_URL: "${LLM_FALLBACK_BASE_URL:-}"
+      LLM_FALLBACK_API_KEY: "${LLM_FALLBACK_API_KEY:-}"
+      LLM_FALLBACK_MODEL: "${LLM_FALLBACK_MODEL:-}"
+      # Deliberately unset: no Meilisearch, no email sending.
       MEILI_MASTER_KEY: ""
-      LLM_API_KEY: ""
     ports:
       - "127.0.0.1:8080:8080"
 

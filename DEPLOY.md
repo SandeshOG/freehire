@@ -119,6 +119,12 @@ server {
 
 ```sh
 sudo nginx -t && sudo systemctl reload nginx
+
+> 2026-12-01 deploy lesson: on this host the block that actually serves
+> /api/ is the Certbot-managed port-443 block, not the plain port-80
+> template above — the jobs-list cache goes in the 443 block. Create
+> /var/cache/nginx (owned www-data) before `nginx -t`, or the test fails
+> on the missing directory.
 ```
 
 ### Workers — ingest scheduler (live driver) + script (fallback only)
@@ -184,6 +190,13 @@ Install (app server, once):
    # a tick that launches nothing while providers are due logs why (saturated/paused):
    tail -20 ~/careerspark/logs/ingest-scheduler.log
    ```
+
+   WARNING: copy the tick line WITHOUT its leading `#` — the listing above
+   shows it commented out because it is documentation, not a crontab entry.
+   Installed with the `#` it does nothing. Verify with `sudo crontab -l`
+   (the active line starts with `* * * * *`) and `tail` the log to confirm
+   `mode=apply`. (2026-12-01 deploy: the first install kept the `#` and the
+   scheduler stayed in shadow mode until it was caught.)
 
    Rollback: remove the tick line from root's crontab and install the fallback
    script lines below; optionally flip the rows back with

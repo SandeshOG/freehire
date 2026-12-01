@@ -56,7 +56,14 @@ COPY --from=build /src/package.json ./package.json
 COPY web/nginx.conf /etc/nginx/http.d/default.conf
 COPY web/nginx-main.conf /etc/nginx/nginx.conf
 COPY web/docker-entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+# The container runs as USER node, but tarball-extracted files arrive mode
+# 660/770: the entrypoint must be executable by node, the nginx configs
+# readable, and /app traversable/readable — otherwise the web container
+# exits (entrypoint: permission denied, nginx: config unreadable, Node:
+# ERR_INVALID_PACKAGE_CONFIG). Found on the 2026-12-01 deploy.
+RUN chmod 755 /usr/local/bin/entrypoint.sh \
+    && chmod 644 /etc/nginx/nginx.conf /etc/nginx/http.d/default.conf \
+    && chmod -R a+rX /app
 
 # Node SSR server settings. The public origin (canonical/sitemap/JSON-LD) comes from
 # the ORIGIN build arg above; without one, PROTOCOL_HEADER/HOST_HEADER let the server

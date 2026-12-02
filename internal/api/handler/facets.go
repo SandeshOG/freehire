@@ -383,6 +383,10 @@ func (h *searchHandlers) JobFacets(ctx context.Context, _ apigen.JobFacetsParams
 		})
 	}
 	if err != nil {
+		// The contract layer renders a bare 500, so log the chained error
+		// here: it carries the underlying Postgres error (queryErr wraps
+		// it), which is what a live diagnosis needs.
+		log.Printf("facets: count failed: %v", err)
 		return nil, err
 	}
 

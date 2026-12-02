@@ -288,3 +288,41 @@ func TestPGFacetsIntegration_Keyword(t *testing.T) {
 		t.Errorf("keyword source = %v, want {naukri: 1}", got)
 	}
 }
+
+// TestPGFacetsIntegration_NonArrayDomains is the regression test for the
+// live facets 500: jsonb_array_elements_text errors on a non-array value,
+// and the enrichment writer's LLM sometimes stores domains as a scalar
+// string or an object instead of an array. Those rows must still count
+// toward the total and every other facet; they simply contribute no domains
+// value, and the endpoint must stay up.
+func TestPGFacetsIntegration_NonArrayDomains(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Pool(t)
+	seedPGFacetsJobs(t, pool)
+	_, err := pool.Exec(ctx, `
+INSERT INTO jobs (source, external_id, url, title, company, company_slug, public_slug,
+  countries, posted_at, enrichment)
+VALUES
+  ('naukri', 'pg-m', 'https://example.test/m', 'Backend Engineer', 'Acme', 'acme', 'seed-m',
+   ARRAY['IN'], now() - interval '20 days', '{"domains":"fintech"}'::jsonb),
+  ('naukri', 'pg-n', 'https://example.test/n', 'Backend Engineer', 'Acme', 'acme', 'seed-n',
+   ARRAY['IN'], now() - interval '20 days', '{"domains":{"name":"fintech"}}'::jsonb);
+`)
+	if err != nil {
+		t.Fatalf("seed non-array domains rows: %v", err)
+	}
+	c := NewPGFacets(pool)
+
+	res, err := c.FacetCounts(ctx, FacetParams{Facets: pgFacetsAttrs()})
+	if err != nil {
+		t.Fatalf("FacetCounts(non-array domains): %v", err)
+	}
+	// Eight countable seed rows plus the two malformed-domains rows.
+	if res.Total != 10 {
+		t.Fatalf("total = %d, want 10", res.Total)
+	}
+	// Only the one well-formed seed row counts a domains value.
+	if got := res.Facets["enrichment.domains"]; len(got) != 1 || got["fintech"] != 1 {
+		t.Errorf("domains = %v, want {fintech: 1}", got)
+	}
+}

@@ -105,6 +105,27 @@ func TestPGFacetCoverage(t *testing.T) {
 	}
 }
 
+// TestPGFacetDomainsExpr pins the domains guard: jsonb_array_elements_text
+// errors on a non-array value, and the enrichment writer's LLM sometimes
+// returns a scalar or an object instead of an array, so the expression must
+// substitute an empty array for anything that is not one — otherwise a
+// single malformed row fails the whole endpoint.
+func TestPGFacetDomainsExpr(t *testing.T) {
+	expr := pgFacetValues["enrichment.domains"]
+	if !strings.HasPrefix(expr, "jsonb_array_elements_text(") {
+		t.Errorf("pgFacetValues[enrichment.domains] = %q, want a jsonb_array_elements_text call", expr)
+	}
+	if !strings.Contains(expr, "jsonb_typeof(enrichment->'domains') = 'array'") {
+		t.Errorf("pgFacetValues[enrichment.domains] = %q, want the array-type guard", expr)
+	}
+	if !strings.Contains(expr, "ELSE '[]'::jsonb") {
+		t.Errorf("pgFacetValues[enrichment.domains] = %q, want the empty-array fallback", expr)
+	}
+	if !pgFacetIsSetValued(expr) {
+		t.Errorf("pgFacetIsSetValued(enrichment.domains) = false, want true (the guard must not change the split)")
+	}
+}
+
 // TestPGFacetStatExpr pins the numeric guard: a malformed enrichment value
 // degrades to unstated instead of failing the endpoint.
 func TestPGFacetStatExpr(t *testing.T) {

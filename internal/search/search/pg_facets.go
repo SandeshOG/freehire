@@ -91,7 +91,14 @@ var pgFacetValues = map[string]string{
 	"enrichment.education_level": "enrichment->>'education_level'",
 	"enrichment.seniority":       "enrichment->>'seniority'",
 	"enrichment.category":        "enrichment->>'category'",
-	"enrichment.domains":         "jsonb_array_elements_text(enrichment->'domains')",
+	// domains is the one set-valued expression that reads JSON, not an array
+	// column: jsonb_array_elements_text errors on a non-array value, and the
+	// enrichment writer's LLM sometimes returns a scalar ("fintech") or an
+	// object instead of an array (see enrich.sliceOrWrap). The CASE makes
+	// the call total on its own — a row with no domains array contributes
+	// zero rows — the same guard jobs_reports uses for enrichment.skills.
+	// Without it one malformed row fails the whole endpoint.
+	"enrichment.domains":         "jsonb_array_elements_text(CASE WHEN jsonb_typeof(enrichment->'domains') = 'array' THEN enrichment->'domains' ELSE '[]'::jsonb END)",
 	"countries":                  "unnest(countries)",
 	"cities":                     "unnest(cities)",
 	"metros":                     "unnest(metros)",

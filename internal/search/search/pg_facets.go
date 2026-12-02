@@ -3,10 +3,18 @@
 // CareerSpark runs without Meilisearch: the jobs search is Postgres FTS
 // (FTS) and there is no facet index. PGFacets is the facet half of that
 // search — it answers FacetCounts, DisjunctiveFacetCounts and DistinctCount
-// from the same jobs_read view, reusing the FTS filter translation
+// from the jobs table, reusing the FTS filter translation
 // (ftsBuilder) and the same base window (open, live, non-duplicate,
 // non-private, India-only), so the counts are the counts of the rows the FTS
 // search serves for the same parameters.
+//
+// The counter reads jobs, not the jobs_read view: the view LEFT JOINs every
+// row to job_activity, and a facet aggregation touches every matching row,
+// so the join costs one index lookup per row per facet — on the 1-OCPU Micro
+// that put a plain facets call past the 30s timeout. No facet reads an
+// activity column (last_seen_at, hydrated_at, liveness_strikes), and the
+// view's only other filter, closed_reason <> 'employer_deleted', is stated
+// in the base WHERE instead, so the counted row set is the view's row set.
 //
 // The feed scope rides in the filter, not in a separate parameter: the
 // handler ANDs FreeOnlyFragment (posted_ts <= the 15-day cutoff) onto the
@@ -15,7 +23,7 @@
 // shows — a free caller never gets live-inclusive totals. Facet counts are
 // aggregates, so no per-job masking applies; the scope is the whole story.
 //
-// Four attributes are deliberately uncomputable from jobs_read and are
+// Four attributes are deliberately uncomputable from jobs and are
 // omitted from every distribution (their filter fragments are already
 // skipped by the FTS translator, so list and counts stay consistent):
 //
@@ -31,18 +39,23 @@
 // as every facet does today while the endpoint 503s. Every other facet the
 // UI displays gets counts.
 //
-// Cost: the distributions are GROUP BYs over the filtered set (~140k rows
-// today) with no dedicated indexes — the filtered set has to be scanned
-// either way, and a new index per facet would be thirty indexes slowing
-// every ingest. The handler caches plain counts for five minutes and
-// collapses concurrent misses with singleflight, and the counter bounds
-// itself to four concurrent facet queries so the list and search endpoints
-// keep pool headroom.
+// Cost: one scan of the filtered set (~140k rows today) counts the total,
+// every scalar distribution and every true-or-absent bucket together
+// (GROUPING SETS, queryCombined). The numeric stats take a second scan
+// (their regex guard would otherwise be evaluated once per grouping set per
+// row), and each set-valued attribute (unnest / jsonb_array_elements_text)
+// takes one more — a plain facets call is twelve scans, not thirty. A new
+// index per facet would be thirty indexes slowing every ingest, so there
+// are none: the filtered set is scanned either way. The handler caches plain
+// counts for five minutes and collapses concurrent misses with singleflight,
+// and the counter bounds itself to four concurrent facet queries so the list
+// and search endpoints keep pool headroom.
 package search
 
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -135,9 +148,55 @@ func pgFacetStatExpr(attr string) string {
 var pgFacetStatAttrs = []string{"enrichment.salary_min", "enrichment.salary_max", "enrichment.experience_years_min"}
 
 // pgFacetsOmitted lists the facet attributes the counter cannot compute from
-// jobs_read. They are omitted from every distribution rather than answered
+// jobs. They are omitted from every distribution rather than answered
 // wrong; see the package comment.
 var pgFacetsOmitted = []string{"role_type", "ai_archetype", "source_type", "reality.class"}
+
+// pgFacetIsSetValued reports whether a facet value expression yields one row
+// per element (array expansion) rather than one value per row.
+func pgFacetIsSetValued(expr string) bool {
+	return strings.HasPrefix(expr, "unnest(") || strings.HasPrefix(expr, "jsonb_array_elements_text(")
+}
+
+// pgCombinedScalarAttrs are the scalar-valued pgFacetValues attributes the
+// combined GROUPING SETS query counts in one scan, in fixed sorted order —
+// the GROUPING bitmask indexes into this list. Set-valued attributes keep
+// their own query: expanding them in the same scan would multiply the other
+// sets' rows. company_slug is excluded too: it has thousands of values and
+// is counted only when named, so it keeps its own LIMITed query.
+var pgCombinedScalarAttrs = func() []string {
+	attrs := make([]string, 0, len(pgFacetValues))
+	for attr, expr := range pgFacetValues {
+		if attr == "company_slug" || pgFacetIsSetValued(expr) {
+			continue
+		}
+		attrs = append(attrs, attr)
+	}
+	sort.Strings(attrs)
+	return attrs
+}()
+
+// pgCombinedBoolAttrs returns the true-or-absent attributes the combined
+// query counts with FILTER, in fixed order: pgFacetBoolTrue's keys sorted,
+// then auto_apply_available last (its condition carries a parameter).
+func pgCombinedBoolAttrs() []string {
+	attrs := make([]string, 0, len(pgFacetBoolTrue)+1)
+	for attr := range pgFacetBoolTrue {
+		attrs = append(attrs, attr)
+	}
+	sort.Strings(attrs)
+	return append(attrs, "auto_apply_available")
+}
+
+// pgCombinedCounts is the answer of the single GROUPING SETS scan: the total
+// plus every scalar distribution and every true-or-absent count under the
+// same WHERE. facetSearch keeps only the attributes the caller asked for;
+// the numeric stats come from queryStats, not from here — their regex guard
+// would be evaluated once per grouping set per row.
+type pgCombinedCounts struct {
+	total int64
+	dists map[string]map[string]int64
+}
 
 // PGFacets counts facets in Postgres. It satisfies the handler's facetCounter
 // interface (FacetCounts, DisjunctiveFacetCounts, DistinctCount).
@@ -174,7 +233,11 @@ func NewPGFacets(pool *pgxpool.Pool) *PGFacets {
 func (c *PGFacets) baseWhere(query string, filter any) (string, []any, error) {
 	b := &ftsBuilder{}
 	// Same window as FTS.Search: open, live, non-duplicate, non-private.
-	b.conds = append(b.conds, "closed_at IS NULL AND duplicate_of IS NULL AND NOT is_private")
+	// closed_reason <> 'employer_deleted' is the jobs_read view's own
+	// filter, stated here because the counter reads jobs directly (see the
+	// package comment); the column is NOT NULL DEFAULT '', so the predicate
+	// is exact.
+	b.conds = append(b.conds, "closed_at IS NULL AND duplicate_of IS NULL AND NOT is_private AND closed_reason <> 'employer_deleted'")
 	// Same India scope as FTS.Search.
 	india := b.arg(indiaSources)
 	b.conds = append(b.conds, "(countries @> ARRAY['in'] OR source = ANY("+india+"))")
@@ -214,17 +277,127 @@ func (c *PGFacets) acquire(ctx context.Context) error {
 
 func (c *PGFacets) release() { <-c.sem }
 
-// queryTotal counts the rows matching where.
-func (c *PGFacets) queryTotal(ctx context.Context, where string, args []any) (int64, error) {
+// pgCombinedSQL builds the single-scan GROUPING SETS query: the total, one
+// distribution per scalar attribute, and one FILTER count per true-or-absent
+// attribute, all under where. It returns the SQL and its parameters (args
+// plus the auto-apply provider list). Pure so tests can pin the shape
+// without a database.
+func pgCombinedSQL(where string, args []any, autoApply []string) (string, []any) {
+	exprs := make([]string, len(pgCombinedScalarAttrs))
+	for i, attr := range pgCombinedScalarAttrs {
+		exprs[i] = pgFacetValues[attr]
+	}
+	boolAttrs := pgCombinedBoolAttrs()
+
+	// The auto-apply list rides as the last parameter; the copy keeps the
+	// caller's args untouched (facetSearch shares them across goroutines).
+	qargs := make([]any, len(args), len(args)+1)
+	copy(qargs, args)
+	qargs = append(qargs, autoApply)
+
+	var b strings.Builder
+	b.WriteString("SELECT GROUPING(")
+	b.WriteString(strings.Join(exprs, ", "))
+	b.WriteString(")::bigint AS g")
+	for i, expr := range exprs {
+		b.WriteString(", " + expr + " AS v" + strconv.Itoa(i))
+	}
+	b.WriteString(", count(*) AS n")
+	for i, attr := range boolAttrs {
+		cond, ok := pgFacetBoolTrue[attr]
+		if !ok {
+			// auto_apply_available: the provider list is the last parameter.
+			cond = "source = ANY($" + strconv.Itoa(len(qargs)) + ")"
+		}
+		b.WriteString(", count(*) FILTER (WHERE " + cond + ") AS b" + strconv.Itoa(i))
+	}
+	b.WriteString(" FROM jobs WHERE " + where + " GROUP BY GROUPING SETS ((), ")
+	for i, expr := range exprs {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString("(" + expr + ")")
+	}
+	b.WriteString(")")
+	return b.String(), qargs
+}
+
+// queryCombined runs the single GROUPING SETS scan and demuxes its rows:
+// the all-grouped row is the total (its FILTER counts are the set's
+// true-or-absent counts), and every other row belongs to the grouping set
+// of its one non-NULL value column. A NULL value group has no non-NULL
+// column and is skipped, exactly as the per-attribute queries'
+// WHERE v IS NOT NULL. The demux never reads the GROUPING bit order: the
+// total row is the all-ones mask under any assignment, and a grouped
+// column is the only non-NULL one in its rows.
+func (c *PGFacets) queryCombined(ctx context.Context, where string, args []any) (pgCombinedCounts, error) {
 	if err := c.acquire(ctx); err != nil {
-		return 0, err
+		return pgCombinedCounts{}, err
 	}
 	defer c.release()
-	var total int64
-	if err := c.pool.QueryRow(ctx, "SELECT count(*) FROM jobs_read WHERE "+where, args...).Scan(&total); err != nil {
-		return 0, err
+	sql, qargs := pgCombinedSQL(where, args, c.autoApply)
+	rows, err := c.pool.Query(ctx, sql, qargs...)
+	if err != nil {
+		return pgCombinedCounts{}, err
 	}
-	return total, nil
+	defer rows.Close()
+
+	out := pgCombinedCounts{dists: map[string]map[string]int64{}}
+	n := len(pgCombinedScalarAttrs)
+	allOnes := int64((1 << n) - 1)
+	boolAttrs := pgCombinedBoolAttrs()
+	for rows.Next() {
+		var g int64
+		vals := make([]*string, n)
+		var cnt int64
+		bools := make([]int64, len(boolAttrs))
+		scan := make([]any, 0, 2+n+len(bools))
+		scan = append(scan, &g)
+		for i := range vals {
+			scan = append(scan, &vals[i])
+		}
+		scan = append(scan, &cnt)
+		for i := range bools {
+			scan = append(scan, &bools[i])
+		}
+		if err := rows.Scan(scan...); err != nil {
+			return pgCombinedCounts{}, err
+		}
+		if g == allOnes {
+			out.total = cnt
+			for i, attr := range boolAttrs {
+				if bools[i] > 0 {
+					out.dists[attr] = map[string]int64{"true": bools[i]}
+				} else {
+					out.dists[attr] = map[string]int64{}
+				}
+			}
+			continue
+		}
+		// Exactly one value column is non-NULL: the grouped attribute.
+		// Any other shape is not a set this query asks for.
+		idx := -1
+		for i := range vals {
+			if vals[i] != nil {
+				if idx >= 0 {
+					idx = -2
+					break
+				}
+				idx = i
+			}
+		}
+		if idx < 0 || vals[idx] == nil {
+			continue
+		}
+		attr := pgCombinedScalarAttrs[idx]
+		dist := out.dists[attr]
+		if dist == nil {
+			dist = map[string]int64{}
+			out.dists[attr] = dist
+		}
+		dist[*vals[idx]] = cnt
+	}
+	return out, rows.Err()
 }
 
 // queryDistribution counts one facet's values over the rows matching where.
@@ -250,7 +423,7 @@ func (c *PGFacets) queryDistribution(ctx context.Context, where string, args []a
 	}
 	defer c.release()
 	rows, err := c.pool.Query(ctx,
-		"SELECT v, count(*) AS n FROM (SELECT "+expr+" AS v FROM jobs_read WHERE "+where+") s "+
+		"SELECT v, count(*) AS n FROM (SELECT "+expr+" AS v FROM jobs WHERE "+where+") s "+
 			"WHERE v IS NOT NULL GROUP BY v ORDER BY n DESC, v ASC LIMIT "+strconv.Itoa(maxValuesPerFacet),
 		args...)
 	if err != nil {
@@ -277,7 +450,7 @@ func (c *PGFacets) queryBoolTrue(ctx context.Context, where string, args []any, 
 	}
 	defer c.release()
 	var n int64
-	if err := c.pool.QueryRow(ctx, "SELECT count(*) FROM jobs_read WHERE "+where+" AND "+cond, condArgs...).Scan(&n); err != nil {
+	if err := c.pool.QueryRow(ctx, "SELECT count(*) FROM jobs WHERE "+where+" AND "+cond, condArgs...).Scan(&n); err != nil {
 		return nil, err
 	}
 	if n == 0 {
@@ -307,7 +480,7 @@ func (c *PGFacets) queryStats(ctx context.Context, where string, args []any, att
 		// a valid alias. Scan order matches attrs order.
 		sel.WriteString("MIN(" + expr + ") AS m" + strconv.Itoa(i) + ", MAX(" + expr + ") AS x" + strconv.Itoa(i))
 	}
-	rows, err := c.pool.Query(ctx, "SELECT "+sel.String()+" FROM jobs_read WHERE "+where, args...)
+	rows, err := c.pool.Query(ctx, "SELECT "+sel.String()+" FROM jobs WHERE "+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -340,33 +513,68 @@ func (c *PGFacets) queryStats(ctx context.Context, where string, args []any, att
 // region widening take: total plus one distribution per requested facet plus
 // stats for the requested numeric attributes. Region widening is the
 // caller's job, exactly as with the Meilisearch client.
+//
+// One GROUPING SETS scan counts the total, every scalar distribution and
+// every true-or-absent bucket together; the numeric stats take one more
+// scan, and each set-valued attribute (and company_slug) takes its own.
+// A plain facets call is twelve scans, not thirty — the shape that kept
+// the endpoint under the 30s timeout on the 1-OCPU Micro.
 func (c *PGFacets) facetSearch(ctx context.Context, query string, filter any, facets []string) (rawFacets, error) {
 	where, args, err := c.baseWhere(query, filter)
 	if err != nil {
 		return rawFacets{}, err
 	}
 	out := rawFacets{Distribution: map[string]map[string]int64{}, Stats: map[string]FacetStat{}}
-	g, gctx := errgroup.WithContext(ctx)
-	var mu sync.Mutex
-	g.Go(func() error {
-		total, err := c.queryTotal(gctx, where, args)
-		if err != nil {
-			return err
-		}
-		mu.Lock()
-		out.Total = total
-		mu.Unlock()
-		return nil
-	})
+	// The attributes this request wants, and which of them need their own
+	// query: set-valued attributes and company_slug. Scalar and
+	// true-or-absent attributes ride the combined scan; stats ride one
+	// query; the rest are uncomputable and stay omitted.
+	want := make(map[string]bool, len(facets))
 	statAttrs := make([]string, 0, len(pgFacetStatAttrs))
+	ownQuery := make([]string, 0, len(facets))
 	for _, attr := range facets {
-		attr := attr
+		want[attr] = true
 		for _, statAttr := range pgFacetStatAttrs {
 			if attr == statAttr {
 				statAttrs = append(statAttrs, attr)
 				break
 			}
 		}
+		if attr == "company_slug" || pgFacetIsSetValued(pgFacetValues[attr]) {
+			ownQuery = append(ownQuery, attr)
+		}
+	}
+	g, gctx := errgroup.WithContext(ctx)
+	var mu sync.Mutex
+	g.Go(func() error {
+		combined, err := c.queryCombined(gctx, where, args)
+		if err != nil {
+			return err
+		}
+		mu.Lock()
+		out.Total = combined.total
+		for attr, dist := range combined.dists {
+			if want[attr] {
+				out.Distribution[attr] = dist
+			}
+		}
+		// A requested scalar attribute with no counted value keeps its key
+		// with an empty distribution, as the per-attribute queries answer
+		// it — a missing key would read as "could not count" instead of
+		// "counted, nothing there". True-or-absent attributes are always
+		// set by the combined scan, even at zero.
+		for _, attr := range pgCombinedScalarAttrs {
+			if want[attr] {
+				if _, ok := out.Distribution[attr]; !ok {
+					out.Distribution[attr] = map[string]int64{}
+				}
+			}
+		}
+		mu.Unlock()
+		return nil
+	})
+	for _, attr := range ownQuery {
+		attr := attr
 		g.Go(func() error {
 			dist, err := c.queryDistribution(gctx, where, args, attr)
 			if err != nil {
@@ -471,7 +679,7 @@ func (c *PGFacets) DistinctCount(ctx context.Context, query string, filter any, 
 	defer c.release()
 	var n int64
 	if err := c.pool.QueryRow(ctx,
-		"SELECT count(DISTINCT v) FROM (SELECT "+expr+" AS v FROM jobs_read WHERE "+where+") s WHERE v IS NOT NULL",
+		"SELECT count(DISTINCT v) FROM (SELECT "+expr+" AS v FROM jobs WHERE "+where+") s WHERE v IS NOT NULL",
 		args...).Scan(&n); err != nil {
 		return 0, queryErr(ctx, "search: pg facets", err)
 	}

@@ -3,6 +3,7 @@ package search
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -119,6 +120,70 @@ func TestPGFacetStatExpr(t *testing.T) {
 	}
 }
 
+// TestPGCombinedSQL pins the single-scan query: GROUPING SETS over the
+// scalar attributes, one FILTER count per true-or-absent attribute, and the
+// jobs table — never the jobs_read view with its per-row activity join.
+func TestPGCombinedSQL(t *testing.T) {
+	sql, args := pgCombinedSQL("closed_at IS NULL", []any{"in"}, []string{"naukri"})
+	if !strings.Contains(sql, "FROM jobs WHERE closed_at IS NULL") {
+		t.Errorf("pgCombinedSQL() = %q, want FROM jobs", sql)
+	}
+	if strings.Contains(sql, "jobs_read") {
+		t.Errorf("pgCombinedSQL() = %q, want no jobs_read", sql)
+	}
+	if !strings.Contains(sql, "GROUP BY GROUPING SETS") {
+		t.Errorf("pgCombinedSQL() = %q, want GROUPING SETS", sql)
+	}
+	if !strings.Contains(sql, "GROUPING(") {
+		t.Errorf("pgCombinedSQL() = %q, want the GROUPING mask", sql)
+	}
+	// One value column per scalar attribute, one FILTER count per
+	// true-or-absent attribute, and the auto-apply list as the last
+	// parameter.
+	if got := strings.Count(sql, " AS v"); got != len(pgCombinedScalarAttrs) {
+		t.Errorf("pgCombinedSQL() has %d value columns, want %d", got, len(pgCombinedScalarAttrs))
+	}
+	if got := strings.Count(sql, "FILTER (WHERE"); got != len(pgFacetBoolTrue)+1 {
+		t.Errorf("pgCombinedSQL() has %d FILTER counts, want %d", got, len(pgFacetBoolTrue)+1)
+	}
+	if !strings.Contains(sql, "source = ANY($2)") {
+		t.Errorf("pgCombinedSQL() = %q, want the auto-apply parameter last", sql)
+	}
+	if len(args) != 2 {
+		t.Fatalf("pgCombinedSQL() args = %#v, want the base args plus the provider list", args)
+	}
+	if got, ok := args[1].([]string); !ok || len(got) != 1 || got[0] != "naukri" {
+		t.Errorf("pgCombinedSQL() args[1] = %#v, want [naukri]", args[1])
+	}
+}
+
+// TestPGCombinedScalarPartition pins the split behind the single scan: every
+// scalar-valued facet attribute is counted by the combined query, and only
+// the set-valued ones and company_slug keep their own query.
+func TestPGCombinedScalarPartition(t *testing.T) {
+	if !slices.IsSorted(pgCombinedScalarAttrs) {
+		t.Errorf("pgCombinedScalarAttrs = %v, want sorted (the GROUPING mask indexes it)", pgCombinedScalarAttrs)
+	}
+	inCombined := map[string]bool{}
+	for _, attr := range pgCombinedScalarAttrs {
+		if inCombined[attr] {
+			t.Errorf("pgCombinedScalarAttrs lists %q twice", attr)
+		}
+		inCombined[attr] = true
+	}
+	for attr, expr := range pgFacetValues {
+		want := !pgFacetIsSetValued(expr) && attr != "company_slug"
+		if inCombined[attr] != want {
+			t.Errorf("pgCombinedScalarAttrs contains %q = %v, want %v", attr, inCombined[attr], want)
+		}
+	}
+	for _, attr := range []string{"regions", "countries", "cities", "metros", "skills", "enrichment.domains", "clearance_levels", "collections", "perks", "engagement"} {
+		if !pgFacetIsSetValued(pgFacetValues[attr]) {
+			t.Errorf("pgFacetIsSetValued(%q) = false, want true", attr)
+		}
+	}
+}
+
 // TestPGFacetsBaseWhere checks the shared WHERE clause on SQL text and
 // parameters only — no database. The counter reuses the FTS translator, so
 // the clause must be the same window the FTS search serves.
@@ -135,7 +200,7 @@ func TestPGFacetsBaseWhere(t *testing.T) {
 	}{
 		{
 			name:     "no query no filter is the open India window",
-			wantSQL:  []string{"closed_at IS NULL AND duplicate_of IS NULL AND NOT is_private", "(countries @> ARRAY['in'] OR source = ANY($1))"},
+			wantSQL:  []string{"closed_at IS NULL AND duplicate_of IS NULL AND NOT is_private AND closed_reason <> 'employer_deleted'", "(countries @> ARRAY['in'] OR source = ANY($1))"},
 			wantArgs: []any{indiaSources},
 		},
 		{

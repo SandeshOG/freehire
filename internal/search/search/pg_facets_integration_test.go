@@ -304,9 +304,9 @@ INSERT INTO jobs (source, external_id, url, title, company, company_slug, public
   countries, posted_at, enrichment)
 VALUES
   ('naukri', 'pg-m', 'https://example.test/m', 'Backend Engineer', 'Acme', 'acme', 'seed-m',
-   ARRAY['IN'], now() - interval '20 days', '{"domains":"fintech"}'::jsonb),
+   ARRAY['in'], now() - interval '20 days', '{"domains":"fintech"}'::jsonb),
   ('naukri', 'pg-n', 'https://example.test/n', 'Backend Engineer', 'Acme', 'acme', 'seed-n',
-   ARRAY['IN'], now() - interval '20 days', '{"domains":{"name":"fintech"}}'::jsonb);
+   ARRAY['in'], now() - interval '20 days', '{"domains":{"name":"fintech"}}'::jsonb);
 `)
 	if err != nil {
 		t.Fatalf("seed non-array domains rows: %v", err)

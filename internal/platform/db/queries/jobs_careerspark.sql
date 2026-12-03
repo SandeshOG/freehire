@@ -13,7 +13,7 @@
 SELECT *
 FROM jobs_read
 WHERE closed_at IS NULL AND duplicate_of IS NULL AND NOT is_private
-  AND (countries @> ARRAY['IN'] OR source = ANY(sqlc.arg(india_sources)::text[]))
+  AND (countries @> ARRAY['in'] OR source = ANY(sqlc.arg(india_sources)::text[]))
   AND (NOT sqlc.arg(free_only)::boolean OR COALESCE(posted_at, created_at) <= now() - interval '15 days')
 ORDER BY created_at DESC, id DESC
 LIMIT $1 OFFSET $2;
@@ -25,5 +25,5 @@ LIMIT $1 OFFSET $2;
 SELECT count(*)
 FROM jobs_read
 WHERE closed_at IS NULL AND duplicate_of IS NULL AND NOT is_private
-  AND (countries @> ARRAY['IN'] OR source = ANY(sqlc.arg(india_sources)::text[]))
+  AND (countries @> ARRAY['in'] OR source = ANY(sqlc.arg(india_sources)::text[]))
   AND (NOT sqlc.arg(free_only)::boolean OR COALESCE(posted_at, created_at) <= now() - interval '15 days');

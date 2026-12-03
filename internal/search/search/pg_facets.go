@@ -177,7 +177,7 @@ func (c *PGFacets) baseWhere(query string, filter any) (string, []any, error) {
 	b.conds = append(b.conds, "closed_at IS NULL AND duplicate_of IS NULL AND NOT is_private")
 	// Same India scope as FTS.Search.
 	india := b.arg(indiaSources)
-	b.conds = append(b.conds, "(countries @> ARRAY['IN'] OR source = ANY("+india+"))")
+	b.conds = append(b.conds, "(countries @> ARRAY['in'] OR source = ANY("+india+"))")
 	// Same keyword predicate as FTS.Search: title, company, description.
 	if q := strings.TrimSpace(query); q != "" {
 		tsquery := "plainto_tsquery('english', " + b.arg(q) + ")"

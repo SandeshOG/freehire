@@ -374,7 +374,8 @@ func unquote(s string) (string, bool) {
 // (layering: search may not import ingest).
 var indiaSources = []string{
 	"naukri", "hirist", "iimjobs", "shine", "instahyre", "keka", "darwinbox",
-	"greenhouse", "lever", "workday", "ashby",
+	"foundit", "cutshort", "unstop", "herkey", "zohorecruit", "freshteam", "greythr",
+	"pyjamahr", "greenhouse", "lever", "workday", "ashby",
 }
 
 // Search runs a keyword + filter query against Postgres and returns hits in
@@ -391,7 +392,7 @@ func (f *FTS) Search(ctx context.Context, p SearchParams) (SearchResult, error) 
 	// India-only: a posting counts when it names India, or its source is one
 	// of the India providers.
 	india := b.arg(indiaSources)
-	b.conds = append(b.conds, "(countries @> ARRAY['IN'] OR source = ANY("+india+"))")
+	b.conds = append(b.conds, "(countries @> ARRAY['in'] OR source = ANY("+india+"))")
 	if p.FreeOnly {
 		// CareerSpark free tier: postings posted at least FreeOnlyDays ago.
 		// COALESCE follows the catalogue's posting-time rule (see

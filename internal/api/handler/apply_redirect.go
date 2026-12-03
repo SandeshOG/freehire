@@ -56,7 +56,7 @@ func (h *jobsHandlers) ApplyRedirect(c *fiber.Ctx) error {
 		return err
 	}
 	// CareerSpark serves India postings only; anything else does not exist here.
-	if !sources.IsIndiaProvider(job.Source) && !slices.Contains(job.Countries, "IN") {
+	if !sources.IsIndiaProvider(job.Source) && !slices.Contains(job.Countries, "in") {
 		return fiber.NewError(fiber.StatusNotFound, "job not found")
 	}
 

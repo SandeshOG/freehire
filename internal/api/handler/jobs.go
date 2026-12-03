@@ -356,7 +356,7 @@ func (h *jobsHandlers) careersparkGate(ctx context.Context, job db.Job, callerID
 	if !h.indiaOnly {
 		return nil
 	}
-	if !sources.IsIndiaProvider(job.Source) && !slices.Contains(job.Countries, "IN") {
+	if !sources.IsIndiaProvider(job.Source) && !slices.Contains(job.Countries, "in") {
 		return pgx.ErrNoRows
 	}
 	if !signedIn {

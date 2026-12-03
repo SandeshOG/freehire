@@ -135,7 +135,7 @@ func TestPGFacetsBaseWhere(t *testing.T) {
 	}{
 		{
 			name:     "no query no filter is the open India window",
-			wantSQL:  []string{"closed_at IS NULL AND duplicate_of IS NULL AND NOT is_private", "(countries @> ARRAY['IN'] OR source = ANY($1))"},
+			wantSQL:  []string{"closed_at IS NULL AND duplicate_of IS NULL AND NOT is_private", "(countries @> ARRAY['in'] OR source = ANY($1))"},
 			wantArgs: []any{indiaSources},
 		},
 		{
